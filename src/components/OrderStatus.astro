@@ -1,0 +1,55 @@
+---
+import { formatKg, formatM3, formatMoney } from '../lib/format';
+import type { PublicOrderDTO } from '../lib/types';
+
+interface Props {
+  order: PublicOrderDTO;
+}
+const { order } = Astro.props;
+const cancelled = order.status === 'cancelled';
+---
+
+<article class="rounded-3xl border border-line bg-card p-5 shadow-sm md:p-8">
+  <p class="text-sm text-muted">{cancelled ? 'Заявка отменена' : 'Заявка в рейсе'}</p>
+  <h1 class="mt-1 font-serif text-3xl" data-testid="order-number">{order.publicNumber}</h1>
+  <p class="mt-2 text-sm">
+    <span class:list={['rounded-full px-2.5 py-1', cancelled ? 'bg-sand text-muted' : 'bg-moss/10 text-moss']}>
+      {order.statusLabel}
+    </span>
+  </p>
+  <dl class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div>
+      <dt class="text-sm text-muted">Направление</dt>
+      <dd class="mt-1">{order.directionName}, {order.center}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-muted">Отправление</dt>
+      <dd class="mt-1" data-testid="departure">{order.whenLabel ? `${order.whenLabel} по Якутску` : 'Рейс не назначен'}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-muted">Вес и объём</dt>
+      <dd class="mt-1">{formatKg(order.weightGrams)} · {formatM3(order.volumeCm3)}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-muted">Сумма</dt>
+      <dd class="mt-1">{formatMoney(order.totalKopecks)}</dd>
+    </div>
+  </dl>
+  {cancelled && (
+    <p class="mt-4 text-sm text-muted">Место этой заявки возвращено в свободный остаток рейса.</p>
+  )}
+  <h2 class="mt-8 font-serif text-xl">Состав</h2>
+  <ul class="mt-3 divide-y divide-line">
+    {order.lines.map((line) => (
+      <li class="flex items-baseline justify-between gap-4 py-3 text-sm">
+        <span>
+          {line.name}
+          <span class="text-muted"> · {line.quantityLabel}{line.pieceLabel ? ` · ${line.pieceLabel}` : ''}</span>
+        </span>
+        <span class="shrink-0 text-muted">{formatKg(line.weightGrams)} · {formatM3(line.volumeCm3)}</span>
+      </li>
+    ))}
+  </ul>
+  <p class="mt-4 text-sm leading-relaxed text-muted">{order.tariffText}</p>
+  <p class="mt-4 text-sm text-muted">Имя и телефон заказчика на этой странице не показываются. Их видит диспетчер после входа.</p>
+</article>

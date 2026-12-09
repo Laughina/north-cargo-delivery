@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+
+if (Astro.locals.user) return Astro.redirect('/cabinet');
+---
+
+<Base title="Вход диспетчера" current="cabinet">
+  <section class="mx-auto max-w-md rounded-3xl border border-line bg-card p-6 shadow-sm md:p-8">
+    <h1 class="font-serif text-3xl">Кабинет диспетчера</h1>
+    <p class="mt-2 text-sm leading-relaxed text-muted">
+      Здесь создают недельные рейсы, смотрят заявки и контакты, отменяют бронь и переносят груз. Без входа эти данные не отдаются.
+    </p>
+    <form class="mt-6 grid gap-3" method="post" action="/api/auth/login">
+      <label class="grid gap-1 text-sm">
+        Логин
+        <input class="h-11 rounded-lg border border-line bg-paper px-3" name="login" autocomplete="username" required data-testid="login" />
+      </label>
+      <label class="grid gap-1 text-sm">
+        Пароль
+        <input class="h-11 rounded-lg border border-line bg-paper px-3" type="password" name="password" autocomplete="current-password" required data-testid="password" />
+      </label>
+      <button class="mt-2 h-12 rounded-xl bg-tide text-paper" type="submit" data-testid="login-submit">Войти</button>
+    </form>
+    <p class="mt-4 rounded-xl bg-sand px-3 py-2 text-sm text-muted">
+      Учебный вход: <span class="text-ink">dispatcher</span> / <span class="text-ink">sever2026</span>
+    </p>
+  </section>
+</Base>

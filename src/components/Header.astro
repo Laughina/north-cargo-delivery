@@ -1,0 +1,43 @@
+---
+interface Props {
+  current?: 'store' | 'track' | 'cabinet';
+}
+const { current } = Astro.props;
+const user = Astro.locals.user;
+const links = [
+  { href: '/', id: 'store' as const, label: 'Витрина' },
+  { href: '/track', id: 'track' as const, label: 'Статус заявки' },
+  { href: user ? '/cabinet' : '/cabinet/login', id: 'cabinet' as const, label: 'Диспетчер' },
+];
+---
+
+<header class="no-print border-b border-line/80 bg-card/80 backdrop-blur">
+  <div class="mx-auto flex w-[min(1120px,calc(100%-2rem))] flex-wrap items-center justify-between gap-3 py-3">
+    <a href="/" class="flex items-center gap-3">
+      <span class="grid h-10 w-10 place-items-center rounded-xl bg-tide text-paper" aria-hidden="true">
+        <svg viewBox="0 0 32 32" class="h-6 w-6" fill="none">
+          <path d="M16 4l8 22H8L16 4z" stroke="currentColor" stroke-width="1.8" />
+          <path d="M16 12v8" stroke="#e7b08a" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span>
+        <span class="block font-serif text-lg leading-none">Северный груз</span>
+        <span class="mt-1 block text-xs text-muted">Якутск → северные улусы</span>
+      </span>
+    </a>
+    <nav class="flex flex-wrap items-center gap-1 text-sm" aria-label="Разделы">
+      {links.map((link) => (
+        <a
+          href={link.href}
+          aria-current={current === link.id ? 'page' : undefined}
+          class:list={[
+            'rounded-lg px-3 py-2',
+            current === link.id ? 'bg-tide text-paper' : 'text-ink hover:bg-sand',
+          ]}
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>

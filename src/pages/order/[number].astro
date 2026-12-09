@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import OrderStatus from '../../components/OrderStatus.astro';
+import { getPublicOrderByNumber } from '../../lib/catalog';
+
+const number = Astro.params.number ?? '';
+const order = number ? await getPublicOrderByNumber(number) : null;
+if (!order) {
+  Astro.response.status = 404;
+}
+---
+
+<Base title={order ? order.publicNumber : 'Заявка не найдена'} current="track">
+  {order ? (
+    <div class="mx-auto max-w-2xl">
+      <OrderStatus order={order} />
+    </div>
+  ) : (
+    <section class="mx-auto max-w-xl">
+      <h1 class="font-serif text-3xl">Заявка не найдена</h1>
+      <p class="mt-3 text-muted">Проверьте номер. Если заявка только что создана, обновите страницу: она уже должна быть в базе.</p>
+      <a class="mt-4 inline-block text-tide underline" href="/track">Искать по номеру</a>
+    </section>
+  )}
+</Base>

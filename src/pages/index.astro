@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Storefront from '../components/Storefront';
+import { listCatalog } from '../lib/catalog';
+
+let directions: Awaited<ReturnType<typeof listCatalog>>['directions'] = [];
+let products: Awaited<ReturnType<typeof listCatalog>>['products'] = [];
+let setupError = '';
+try {
+  const catalog = await listCatalog();
+  directions = catalog.directions;
+  products = catalog.products;
+} catch (error) {
+  console.error(error);
+  setupError = 'База ещё не создана. В папке проекта выполните npm run setup, а перед защитой — npm run seed:demo.';
+}
+---
+
+<Base title="Северный груз" current="store">
+  {setupError ? (
+    <p class="rounded-2xl border border-line bg-card p-6">{setupError}</p>
+  ) : (
+    <Storefront client:load directions={directions} products={products} />
+  )}
+</Base>
