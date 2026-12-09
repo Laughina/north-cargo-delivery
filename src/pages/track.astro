@@ -1,36 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import OrderStatus from '../components/OrderStatus.astro';
-import { getPublicOrderByNumber } from '../lib/catalog';
+import TrackSearch from '../components/TrackSearch';
 
-const number = (Astro.url.searchParams.get('n') ?? '').trim();
-let order = null;
-let failed = false;
-if (number) {
-  try {
-    order = await getPublicOrderByNumber(number);
-  } catch (error) {
-    console.error(error);
-    failed = true;
-  }
-}
+const initialNumber = (Astro.url.searchParams.get('n') ?? '').trim();
 ---
 
 <Base title="Статус заявки" current="track">
-  <section class="mx-auto max-w-2xl">
-    <h1 class="font-serif text-4xl">Статус заявки</h1>
-    <p class="mt-2 text-muted">Номер выдаётся после подтверждения, например SG-10001. Видны статус, дата отправления и сумма. Контакт заказчика — нет.</p>
-    <form class="mt-6 flex flex-col gap-3 sm:flex-row" method="get" action="/track">
-      <label class="grid flex-1 gap-1 text-sm">
-        Номер заявки
-        <input class="h-12 rounded-xl border border-line bg-card px-3" name="n" value={number} data-testid="track-number" />
-      </label>
-      <button class="h-12 rounded-xl bg-tide px-5 text-paper sm:self-end" type="submit">Показать</button>
-    </form>
-    <div class="mt-6">
-      {failed && <p class="text-danger">База недоступна. Выполните npm run setup.</p>}
-      {number && !failed && !order && <p data-testid="track-missing">Заявка {number} не найдена.</p>}
-      {order && <OrderStatus order={order} />}
-    </div>
-  </section>
+  <TrackSearch client:load initialNumber={initialNumber} />
 </Base>

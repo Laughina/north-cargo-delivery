@@ -1,130 +1,22 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { getCabinetFlight, targetFits } from '../../../lib/cabinet';
-import { formatKg, formatM3, formatMoney } from '../../../lib/format';
+import FlightDesk from '../../../components/FlightDesk';
+import { getCabinetFlight } from '../../../lib/cabinet';
 
 const user = Astro.locals.user;
 if (!user) return Astro.redirect('/cabinet/login');
 
 const id = Number(Astro.params.id);
 const flight = Number.isInteger(id) ? getCabinetFlight(id) : null;
-if (!flight) {
-  Astro.response.status = 404;
-}
+if (!flight) Astro.response.status = 404;
 ---
 
 <Base title={flight ? `Рейс ${flight.directionName}` : 'Рейс не найден'} current="cabinet">
   {flight ? (
-    <article>
-      <a class="no-print text-sm text-tide underline" href="/cabinet">Все рейсы</a>
-      <div class="mt-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p class="text-sm text-muted">Погрузочный лист</p>
-          <h1 class="font-serif text-4xl">{flight.directionName}</h1>
-          <p class="mt-1">центр — {flight.center}</p>
-          <p class="mt-1" data-testid="flight-when">{flight.whenLabel} по Якутску{flight.upcoming ? '' : ' · рейс уже ушёл'}</p>
-        </div>
-        <button class="no-print rounded-lg border border-line bg-card px-3 py-2 text-sm" type="button" onclick="window.print()">Печать</button>
-      </div>
-
-      <section class="mt-6 rounded-3xl border border-line bg-card p-5">
-        <p data-testid="limiting">{flight.limitingText}</p>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <div class="flex justify-between text-sm">
-              <span>Вес {flight.weightPercent} из {formatKg(flight.capacityGrams)}</span>
-              <span data-testid="free-kg">свободно {formatKg(flight.freeGrams)}</span>
-            </div>
-            <div class="mt-1 h-2 overflow-hidden rounded-full bg-sand">
-              <div class:list={['h-full', flight.weightBar >= 95 ? 'bg-danger' : flight.weightBar >= 80 ? 'bg-copper' : 'bg-tide']} style={`width:${flight.weightBar}%`}></div>
-            </div>
-          </div>
-          <div>
-            <div class="flex justify-between text-sm">
-              <span>Объём {flight.volumePercent} из {formatM3(flight.capacityCm3)}</span>
-              <span data-testid="free-m3">свободно {formatM3(flight.freeCm3)}</span>
-            </div>
-            <div class="mt-1 h-2 overflow-hidden rounded-full bg-sand">
-              <div class:list={['h-full', flight.volumeBar >= 95 ? 'bg-danger' : flight.volumeBar >= 80 ? 'bg-copper' : 'bg-tide']} style={`width:${flight.volumeBar}%`}></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <h2 class="mt-8 font-serif text-2xl">Заявки</h2>
-      {flight.orders.length === 0 && <p class="mt-2 text-muted">На этот рейс ещё ничего не подтверждали.</p>}
-      <div class="mt-4 grid gap-4">
-        {flight.orders.map((order) => (
-          <section class="rounded-3xl border border-line bg-card p-5" data-testid={`order-${order.publicNumber}`}>
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 class="font-serif text-2xl">{order.publicNumber}</h3>
-              <span class:list={['rounded-full px-2.5 py-1 text-sm', order.status === 'confirmed' ? 'bg-moss/10 text-moss' : 'bg-sand text-muted']}>
-                {order.statusLabel}
-              </span>
-            </div>
-            {order.isSeedHold && (
-              <p class="mt-2 text-sm text-copper">Учебная загрузка сценария. Пока показываете, почему ближний рейс не подходит, её лучше не отменять.</p>
-            )}
-            <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt class="text-muted">Заказчик</dt>
-                <dd data-testid="customer-name">{order.customerName}</dd>
-              </div>
-              <div>
-                <dt class="text-muted">Контакт</dt>
-                <dd data-testid="customer-contact">{order.customerContact}</dd>
-              </div>
-              <div>
-                <dt class="text-muted">Груз</dt>
-                <dd>{formatKg(order.weightGrams)} · {formatM3(order.volumeCm3)}</dd>
-              </div>
-              <div>
-                <dt class="text-muted">Сумма</dt>
-                <dd>{formatMoney(order.goodsKopecks)} товары + {formatMoney(order.deliveryKopecks)} доставка = {formatMoney(order.totalKopecks)}</dd>
-              </div>
-            </dl>
-            <ul class="mt-3 text-sm text-muted">
-              {order.lines.map((line) => (
-                <li>
-                  {line.name} — {line.quantityLabel}{line.pieceLabel ? `, ${line.pieceLabel}` : ''}
-                </li>
-              ))}
-            </ul>
-            {order.status === 'confirmed' && (
-              <div class="no-print mt-4 flex flex-col gap-3 border-t border-line pt-4 lg:flex-row lg:items-end">
-                <form method="post" action={`/api/cabinet/orders/${order.id}/cancel`} onsubmit="return confirm('Отменить заявку и вернуть место на рейс?')">
-                  <button class="h-11 rounded-xl border border-danger px-4 text-danger" type="submit" data-testid={`cancel-${order.publicNumber}`}>
-                    Отменить
-                  </button>
-                </form>
-                {flight.transferTargets.length > 0 && (
-                  <form class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end" method="post" action={`/api/cabinet/orders/${order.id}/transfer`}>
-                    <label class="grid flex-1 gap-1 text-sm">
-                      Перенести на другой рейс
-                      <select class="h-11 rounded-lg border border-line bg-paper px-3" name="flightId" required>
-                        {flight.transferTargets.map((target) => {
-                          const ok = targetFits(target.fitsWeight, target.fitsVolume, order.weightGrams, order.volumeCm3);
-                          return (
-                            <option value={target.id} disabled={!ok}>
-                              {target.label} — свободно {formatKg(target.fitsWeight)} и {formatM3(target.fitsVolume)}
-                              {ok ? '' : ' — не влезет'}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </label>
-                    <button class="h-11 rounded-xl bg-tide px-4 text-paper" type="submit">Перенести</button>
-                  </form>
-                )}
-              </div>
-            )}
-          </section>
-        ))}
-      </div>
-    </article>
+    <FlightDesk client:load initial={flight} />
   ) : (
     <section>
-      <h1 class="font-serif text-3xl">Рейс не найден</h1>
+      <h1 class="font-display text-3xl font-semibold">Рейс не найден</h1>
       <a class="mt-4 inline-block text-tide underline" href="/cabinet">К списку рейсов</a>
     </section>
   )}

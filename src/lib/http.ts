@@ -27,6 +27,12 @@ export function setFlash(cookies: CookieJar, message: string): void {
   });
 }
 
+export function wantsJson(request: Request): boolean {
+  const type = request.headers.get('content-type') ?? '';
+  const accept = request.headers.get('accept') ?? '';
+  return type.includes('application/json') || accept.includes('application/json');
+}
+
 export function errorResponse(error: unknown): Response {
   if (error instanceof UserFacingError) return json({ error: error.message }, 400);
   console.error(error);

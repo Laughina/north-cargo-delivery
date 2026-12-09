@@ -19,13 +19,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const cabinetApi = path.startsWith('/api/cabinet');
   if ((cabinetPage || cabinetApi) && !user) {
     const contentType = context.request.headers.get('content-type') ?? '';
+    const accept = context.request.headers.get('accept') ?? '';
     const formPost =
       contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data');
-    if (cabinetApi && !formPost) {
+    const jsonCall = contentType.includes('application/json') || accept.includes('application/json');
+    if (cabinetApi && (jsonCall || !formPost)) {
       return json({ error: 'Нужен вход диспетчера.' }, 401);
     }
     return context.redirect('/cabinet/login');
   }
 
-  return next();
+  const response = await next();
+  if (context.url.pathname.startsWith('/_astro/')) {
+    response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+  return response;
 });

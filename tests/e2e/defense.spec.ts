@@ -190,6 +190,10 @@ test('витрина проводит сценарий защиты и каби�
   expect(number).toMatch(/^SG-\d+$/);
 
   await page.goto('/cabinet/login');
+  await page.waitForFunction(() => {
+    const island = document.querySelector('astro-island');
+    return island !== null && !island.hasAttribute('ssr');
+  });
   await page.getByTestId('login').fill('dispatcher');
   await page.getByTestId('password').fill('sever2026');
   await page.getByTestId('login-submit').click();
@@ -209,4 +213,22 @@ test('витрина проводит сценарий защиты и каби�
   await expect(page.getByTestId('order-number')).toHaveText(number);
   await expect(page.getByText('Отменена', { exact: true })).toBeVisible();
   await expect(page.getByText('+7 914 100-20-30')).toHaveCount(0);
+});
+
+test('поиск заявки не перезагружает страницу', async ({ page }) => {
+  await page.goto('/track');
+  await page.waitForFunction(() => {
+    const island = document.querySelector('astro-island');
+    return island !== null && !island.hasAttribute('ssr');
+  });
+  const documents: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'document') documents.push(request.url());
+  });
+  await page.getByTestId('track-number').fill('SG-HOLD');
+  const lookup = page.waitForResponse((response) => response.url().includes('/api/orders/SG-HOLD') && response.request().resourceType() === 'fetch');
+  await page.getByRole('button', { name: 'Показать' }).click();
+  await lookup;
+  await expect(page.getByTestId('order-number')).toHaveText('SG-HOLD');
+  expect(documents).toEqual([]);
 });
