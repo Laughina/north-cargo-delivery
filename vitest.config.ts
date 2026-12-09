@@ -13,7 +13,7 @@ export default defineConfig({
     exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
     server: {
       deps: {
-        external: ['better-sqlite3', '@prisma/client'],
+        external: ['@prisma/client'],
       },
     },
   },

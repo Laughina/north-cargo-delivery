@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /**
  * Prisma ищет файл SQLite относительно папки prisma/.
- * Тот же разбор здесь, чтобы better-sqlite3 открывал ровно эту базу.
+ * Тот же разбор здесь, чтобы встроенный SQLite открывал ровно эту базу.
  */
 export function databaseFilePath(): string {
   const raw = (process.env.DATABASE_URL ?? '').trim() || 'file:../data/sever.db';

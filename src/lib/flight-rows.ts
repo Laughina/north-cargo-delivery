@@ -1,5 +1,5 @@
-import type Database from 'better-sqlite3';
 import type { FlightView } from './present';
+import type { SqlDatabase } from './sqlite';
 
 type FlightRow = {
   id: number;
@@ -13,7 +13,7 @@ type FlightRow = {
   center: string;
 };
 
-export function readFlights(db: Database.Database, directionId: number): FlightView[] {
+export function readFlights(db: SqlDatabase, directionId: number): FlightView[] {
   const rows = db
     .prepare(
       `SELECT Flight.id AS id,
@@ -45,7 +45,7 @@ export function readFlights(db: Database.Database, directionId: number): FlightV
   }));
 }
 
-export function readFlight(db: Database.Database, flightId: number): FlightView | null {
+export function readFlight(db: SqlDatabase, flightId: number): FlightView | null {
   const row = db
     .prepare(
       `SELECT Flight.id AS id,
