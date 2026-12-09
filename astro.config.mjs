@@ -1,0 +1,17 @@
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+import react from '@astrojs/react';
+import tailwindcss from '@tailwindcss/vite';
+
+// Сайт целиком серверный: страницы и API читают SQLite на каждой просьбе.
+export default defineConfig({
+  output: 'server',
+  adapter: node({ mode: 'standalone' }),
+  integrations: [react()],
+  vite: {
+    plugins: [tailwindcss()],
+    ssr: {
+      external: ['better-sqlite3', '@prisma/client'],
+    },
+  },
+});

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#f3eee6"/>
+  <path d="M230 70h180l40 46v170c0 16-14 28-32 28H222c-18 0-32-12-32-28V116l40-46z" fill="#f7f4ee" stroke="#c9bfb0" stroke-width="4"/>
+  <path d="M230 70l-40 46h260l-40-46H230z" fill="#e7dfd2"/>
+  <rect x="250" y="150" width="140" height="78" rx="8" fill="#143f49"/>
+  <text x="320" y="184" text-anchor="middle" fill="#f4efe6" font-family="Georgia, serif" font-size="18">МУКА</text>
+  <text x="320" y="206" text-anchor="middle" fill="#e7b08a" font-family="Georgia, serif" font-size="12">10 кг</text>
+</svg>

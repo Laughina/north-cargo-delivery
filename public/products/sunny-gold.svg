@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#f6efe3"/>
+  <rect x="78" y="92" width="484" height="210" rx="14" fill="#c9843a"/>
+  <rect x="78" y="92" width="484" height="48" rx="14" fill="#a86a28"/>
+  <rect x="78" y="124" width="484" height="16" fill="#a86a28"/>
+  <g fill="#f2c14e">
+    <rect x="118" y="128" width="46" height="132" rx="16"/>
+    <rect x="184" y="128" width="46" height="132" rx="16"/>
+    <rect x="250" y="128" width="46" height="132" rx="16"/>
+    <rect x="316" y="128" width="46" height="132" rx="16"/>
+    <rect x="382" y="128" width="46" height="132" rx="16"/>
+    <rect x="448" y="128" width="46" height="132" rx="16"/>
+  </g>
+  <g fill="#fff8e8">
+    <rect x="126" y="168" width="30" height="46" rx="3"/>
+    <rect x="192" y="168" width="30" height="46" rx="3"/>
+    <rect x="258" y="168" width="30" height="46" rx="3"/>
+    <rect x="324" y="168" width="30" height="46" rx="3"/>
+    <rect x="390" y="168" width="30" height="46" rx="3"/>
+    <rect x="456" y="168" width="30" height="46" rx="3"/>
+  </g>
+  <text x="320" y="196" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#8a3d14">SUNNY GOLD</text>
+</svg>

@@ -1,0 +1,130 @@
+// База «Северного груза».
+// Вес хранится в граммах, объём — в кубических сантиметрах, деньги — в копейках.
+// Так суммы не плывут из-за двоичных дробей.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Северный улус, куда из Якутска раз в неделю уходит рейс.
+model Direction {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  name      String
+  center    String
+  summary   String
+  sortOrder Int      @default(0)
+  flights   Flight[]
+  orders    Order[]
+}
+
+/// Товар оптовой витрины. Цена, вес и объём — за одну единицу продажи.
+model Product {
+  id            Int     @id @default(autoincrement())
+  slug          String  @unique
+  name          String
+  summary       String
+  imageUrl      String
+  saleOne       String
+  saleFew       String
+  saleMany      String
+  piecesPerUnit Int
+  pieceOne      String?
+  pieceFew      String?
+  pieceMany     String?
+  weightGrams   Int
+  volumeCm3     Int
+  priceKopecks  Int
+  sortOrder     Int     @default(0)
+  active        Boolean @default(true)
+}
+
+/// Недельный рейс. Вместимость и уже занятое место лежат в одной строке,
+/// чтобы резерв можно было проверить одним условным UPDATE.
+model Flight {
+  id            Int      @id @default(autoincrement())
+  directionId   Int
+  direction     Direction @relation(fields: [directionId], references: [id])
+  departsAt     DateTime
+  capacityGrams Int
+  capacityCm3   Int
+  reservedGrams Int      @default(0)
+  reservedCm3   Int      @default(0)
+  orders        Order[]
+  createdAt     DateTime @default(now())
+
+  @@index([directionId, departsAt])
+}
+
+model Order {
+  id              Int       @id @default(autoincrement())
+  publicNumber    String    @unique
+  directionId     Int
+  direction       Direction @relation(fields: [directionId], references: [id])
+  flightId        Int?
+  flight          Flight?   @relation(fields: [flightId], references: [id])
+  customerName    String
+  customerContact String
+  status          String
+  goodsKopecks    Int
+  deliveryKopecks Int
+  totalKopecks    Int
+  weightGrams     Int
+  volumeCm3       Int
+  isSeedHold      Boolean   @default(false)
+  lines           OrderLine[]
+  createdAt       DateTime  @default(now())
+  cancelledAt     DateTime?
+
+  @@index([flightId])
+  @@index([status])
+}
+
+model OrderLine {
+  id               Int     @id @default(autoincrement())
+  orderId          Int
+  order            Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind             String
+  productId        Int?
+  name             String
+  quantity         Int
+  unitWeightGrams  Int
+  unitVolumeCm3    Int
+  unitPriceKopecks Int
+  piecesPerUnit    Int?
+  pieceOne         String?
+  pieceFew         String?
+  pieceMany        String?
+  saleOne          String
+  saleFew          String
+  saleMany         String
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  login        String    @unique
+  passwordHash String
+  name         String
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// Сквозной номер заявки. Увеличивается внутри той же транзакции, что и резерв.
+model Counter {
+  id    String @id
+  value Int
+}
