@@ -93,24 +93,6 @@ npm run test:e2e
 | Страница пишет, что базы нет | Выполните `npm run setup`, для защиты ещё `npm run seed:demo`. |
 | Даты рейсов уже прошли | Ещё раз `npm run seed:demo`: даты считаются от сегодняшнего дня. |
 
-## Как выглядит
-
-Витрина, расчёт заявки, кабинет и рейс.
-
-![Витрина](docs/screenshots/storefront-desktop.png)
-
-![Расчёт перед подтверждением](docs/screenshots/checkout-desktop.png)
-
-![Кабинет диспетчера](docs/screenshots/cabinet-desktop.png)
-
-![Рейс и заявка](docs/screenshots/flight-desktop.png)
-
-На телефоне шапка и герой складываются в колонку.
-
-![Витрина на узком экране](docs/screenshots/storefront-mobile.png)
-
-![Кабинет на узком экране](docs/screenshots/cabinet-mobile.png)
-
 ## Как устроен проект
 
 ```
