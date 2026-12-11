@@ -232,3 +232,18 @@ test('поиск заявки не перезагружает страницу',
   await expect(page.getByTestId('order-number')).toHaveText('SG-HOLD');
   expect(documents).toEqual([]);
 });
+
+test('на узком экране количество товара меняется круглыми кнопками', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const input = page.getByTestId('qty-eggs');
+  const card = page.locator('article').filter({ has: input });
+  const minus = card.getByRole('button', { name: /^Меньше:/ });
+  await expect(minus).toBeDisabled();
+  await expect(minus).toHaveCSS('width', '44px');
+  await card.getByRole('button', { name: /^Больше:/ }).click();
+  await expect(input).toHaveValue('1');
+  await minus.click();
+  await expect(input).toHaveValue('0');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});

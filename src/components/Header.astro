@@ -28,8 +28,8 @@ const links = [
         <span class="mt-1 block text-xs text-muted">Якутск → северные улусы</span>
       </span>
     </a>
-    <div class="flex items-center gap-2">
-      <nav class="flex flex-wrap items-center gap-1 text-sm" aria-label="Разделы">
+    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <nav class="grid flex-1 grid-cols-3 gap-1 text-xs sm:flex sm:text-sm" aria-label="Разделы">
         {links.map((link) => {
           const Icon = link.icon;
           const active = current === link.id;
@@ -38,11 +38,11 @@ const links = [
               href={link.href}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'inline-flex h-10 items-center gap-2 rounded-lg px-3 transition-colors',
+                'inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-1 text-center sm:gap-2 sm:px-3 transition-colors',
                 active ? 'bg-tide text-white' : 'text-ink hover:bg-ice',
               ]}
             >
-              <Icon class="h-4 w-4" aria-hidden="true" />
+              <Icon class="h-4 w-4 shrink-0" aria-hidden="true" />
               {link.label}
             </a>
           );

@@ -149,7 +149,7 @@ export default function Storefront({ directions, products }: Props) {
   return (
     <div className="grid gap-8 pb-24 lg:pb-0">
       <section className="rise overflow-hidden rounded-3xl bg-tide text-white shadow-sm">
-        <div className="grid gap-8 px-6 py-8 md:grid-cols-[1.35fr_0.9fr] md:px-10 md:py-10">
+        <div className="grid gap-8 px-6 py-8 lg:grid-cols-[1.2fr_1fr] md:px-10 md:py-10">
           <div>
             <p className="inline-flex items-center gap-2 text-sm text-white/70">
               <Snowflake className="h-4 w-4" aria-hidden="true" />
@@ -162,18 +162,18 @@ export default function Storefront({ directions, products }: Props) {
               Соберите заявку без регистрации. Сервер сам посчитает, что дороже — вес или объём — и найдёт ближайший рейс, куда груз входит целиком.
             </p>
           </div>
-          <dl className="grid content-end gap-3 sm:grid-cols-3">
+          <dl className="grid grid-cols-3 content-end gap-2 sm:gap-3">
             {[
               { label: 'Вес', value: '4 000 кг', icon: Scale },
               { label: 'Отсек', value: '16 м³', icon: Box },
               { label: 'Ритм', value: '7 дней', icon: CalendarClock },
             ].map((fact) => (
-              <div key={fact.label} className="rounded-2xl bg-white/10 p-4">
+              <div key={fact.label} className="rounded-2xl bg-white/10 px-2 py-3 sm:p-4">
                 <dt className="flex items-center gap-2 text-xs text-white/70">
                   <fact.icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {fact.label}
                 </dt>
-                <dd className="mt-2 font-display text-xl font-semibold">{fact.value}</dd>
+                <dd className="mt-2 whitespace-nowrap font-display text-base font-semibold sm:text-xl">{fact.value}</dd>
               </div>
             ))}
           </dl>
@@ -260,27 +260,28 @@ export default function Storefront({ directions, products }: Props) {
               {products.map((product) => {
                 const quantity = quantities[product.id] ?? 0;
                 return (
-                  <article key={product.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+                  <article key={product.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
                     <img src={product.imageUrl} alt="" className="h-44 w-full bg-ice object-contain p-3" />
-                    <div className="p-4">
+                    <div className="flex flex-1 flex-col p-4">
                       <h3 className="font-display text-lg font-semibold leading-snug">{product.name}</h3>
                       <p className="mt-1 text-sm leading-relaxed text-muted">{product.summary}</p>
-                      <p className="mt-3 text-sm">
+                      <p className="mt-auto pt-4 text-sm">
                         {formatKg(product.weightGrams)} · {formatM3(product.volumeCm3)} · {product.saleOne}
                       </p>
                       <p className="mt-1 font-display text-2xl font-semibold">{formatMoney(product.priceKopecks)}</p>
                       <div className="mt-3 flex items-center gap-2">
                         <button
                           type="button"
-                          className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-paper hover:bg-ice"
+                          className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-paper hover:bg-ice disabled:opacity-40"
                           onClick={() => setQuantities((prev) => ({ ...prev, [product.id]: Math.max(0, (prev[product.id] ?? 0) - 1) }))}
+                          disabled={quantity === 0}
                           aria-label={`Меньше: ${product.name}`}
                         >
                           <Minus className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <input
                           data-testid={`qty-${product.slug}`}
-                          className="h-10 w-16 rounded-lg border border-line bg-paper text-center"
+                          className="h-11 w-14 rounded-lg border border-line bg-paper text-center"
                           inputMode="numeric"
                           aria-label={`Количество, ${product.saleMany}`}
                           value={quantity}
@@ -294,19 +295,22 @@ export default function Storefront({ directions, products }: Props) {
                         />
                         <button
                           type="button"
-                          className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-paper hover:bg-ice"
+                          className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-paper hover:bg-ice disabled:opacity-40"
                           onClick={() => setQuantities((prev) => ({ ...prev, [product.id]: Math.min(1000, (prev[product.id] ?? 0) + 1) }))}
+                          disabled={quantity === 1000}
                           aria-label={`Больше: ${product.name}`}
                         >
                           <Plus className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <span className="text-sm text-muted">{quantityLabel(quantity, product.saleOne, product.saleFew, product.saleMany)}</span>
+                        <div className="min-w-0 leading-snug">
+                          <span className="text-sm text-muted">{quantityLabel(quantity, product.saleOne, product.saleFew, product.saleMany)}</span>
+                          {product.piecesPerUnit > 1 && product.pieceOne && product.pieceFew && product.pieceMany && (
+                            <p className="text-sm font-medium" data-testid={`pieces-${product.slug}`}>
+                              {quantityLabel(quantity * product.piecesPerUnit, product.pieceOne, product.pieceFew, product.pieceMany)}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      {product.piecesPerUnit > 1 && product.pieceOne && product.pieceFew && product.pieceMany && (
-                        <p className="mt-2 text-sm font-medium" data-testid={`pieces-${product.slug}`}>
-                          {quantityLabel(quantity * product.piecesPerUnit, product.pieceOne, product.pieceFew, product.pieceMany)}
-                        </p>
-                      )}
                     </div>
                   </article>
                 );
@@ -405,7 +409,7 @@ export default function Storefront({ directions, products }: Props) {
                     </li>
                   ))}
                 </ul>
-                <dl className="grid grid-cols-2 gap-y-2">
+                <dl className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-2">
                   <dt className="text-muted">Вес</dt>
                   <dd className="text-right" data-testid="weight-total">{formatKg(quote.weightGrams)}</dd>
                   <dt className="text-muted">Объём</dt>
@@ -414,8 +418,8 @@ export default function Storefront({ directions, products }: Props) {
                   <dd className="text-right" data-testid="goods-cost">{formatMoney(quote.goodsKopecks)}</dd>
                   <dt className="text-muted">Доставка</dt>
                   <dd className="text-right" data-testid="delivery-cost">{formatMoney(quote.deliveryKopecks)}</dd>
-                  <dt className="font-medium">Итого</dt>
-                  <dd className="text-right font-display text-2xl font-semibold" data-testid="total-cost">{formatMoney(quote.totalKopecks)}</dd>
+                  <dt className="border-t border-line pt-3 font-medium">Итого</dt>
+                  <dd className="border-t border-line pt-3 text-right font-display text-2xl font-semibold" data-testid="total-cost">{formatMoney(quote.totalKopecks)}</dd>
                 </dl>
                 <p className="rounded-xl bg-sand px-3 py-2 leading-relaxed" data-testid="tariff">{quote.tariffText}</p>
                 <p className="leading-relaxed" data-testid="explanation">{quote.explanation}</p>
