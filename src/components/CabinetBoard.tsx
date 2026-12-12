@@ -20,6 +20,12 @@ export default function CabinetBoard({ initialFlights, directions, suggested }: 
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [query, setQuery] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const search = query.trim().toLocaleLowerCase('ru');
+  const visible = flights.filter((flight) =>
+    `${flight.directionName} ${flight.center} ${flight.whenLabel}`.toLocaleLowerCase('ru').includes(search),
+  );
 
   const upcoming = flights.filter((flight) => flight.upcoming).length;
   const orders = flights.reduce((sum, flight) => sum + flight.orderCount, 0);
@@ -48,6 +54,8 @@ export default function CabinetBoard({ initialFlights, directions, suggested }: 
       }
       setToast(typeof data.message === 'string' ? data.message : 'Рейс создан.');
       await refresh();
+      setQuery('');
+      setFormOpen(false);
     } catch {
       setError('Нет связи с сервером.');
     } finally {
@@ -56,8 +64,13 @@ export default function CabinetBoard({ initialFlights, directions, suggested }: 
   }
 
   return (
-    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <form className="no-print rounded-3xl border border-line bg-white p-5 shadow-sm" onSubmit={createFlight}>
+    <div className="mt-5 grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6">
+      <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-tide text-white lg:hidden"
+        type="button" aria-expanded={formOpen} aria-controls="new-flight" onClick={() => setFormOpen(!formOpen)}>
+        <CalendarPlus size={18} aria-hidden="true" />
+        {formOpen ? 'Свернуть форму' : 'Новый рейс'}
+      </button>
+      <form id="new-flight" className={`no-print rounded-3xl border border-line bg-white p-5 shadow-sm ${formOpen ? '' : 'max-lg:hidden'}`} onSubmit={createFlight}>
         <h2 className="flex items-center gap-2 font-display text-2xl font-semibold">
           <CalendarPlus className="h-5 w-5 text-tide" aria-hidden="true" />
           Новый рейс
@@ -84,7 +97,7 @@ export default function CabinetBoard({ initialFlights, directions, suggested }: 
       </form>
 
       <section>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flight-stats grid grid-cols-3 gap-2 sm:gap-3">
           <Stat icon={PlaneTakeoff} label="Предстоящие рейсы" value={String(upcoming)} />
           <Stat icon={Package} label="Заявок в списке" value={String(orders)} />
           <Stat icon={Scale} label="Лимит рейса" value="4 000 кг" hint="и 16 м³" />
@@ -95,13 +108,19 @@ export default function CabinetBoard({ initialFlights, directions, suggested }: 
           </p>
         )}
         <h2 className="mt-6 font-display text-2xl font-semibold">Рейсы</h2>
+        {flights.length > 0 && (
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+            aria-label="Поиск рейсов" placeholder="Улус, центр или дата"
+            className="mt-3 h-12 w-full rounded-xl border border-line bg-white px-4" />
+        )}
+        {flights.length > 0 && !visible.length && <p className="mt-4 text-muted">По вашему запросу рейсов нет.</p>}
         {flights.length === 0 && (
           <div className="mt-3 rounded-2xl border border-dashed border-line bg-white p-6 text-muted">
-            Рейсов ещё нет. Для защиты выполните npm run seed:demo или создайте два рейса с интервалом 7 дней.
+            Пока нет рейсов. Выберите направление и укажите дату первого отправления.
           </div>
         )}
         <div className="mt-4 grid gap-3">
-          {flights.map((flight) => (
+          {visible.map((flight) => (
             <a key={flight.id} href={`/cabinet/flights/${flight.id}`} className="block rounded-3xl border border-line bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow" data-testid="flight-card">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-medium">{flight.directionName}</h3>

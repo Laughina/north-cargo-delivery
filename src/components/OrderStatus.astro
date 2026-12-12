@@ -1,4 +1,5 @@
 ---
+import CopyNumber from './CopyNumber';
 import { formatKg, formatM3, formatMoney } from '../lib/format';
 import type { PublicOrderDTO } from '../lib/types';
 
@@ -11,7 +12,10 @@ const cancelled = order.status === 'cancelled';
 
 <article class="rounded-3xl border border-line bg-white p-5 shadow-sm md:p-8">
   <p class="text-sm text-muted">{cancelled ? 'Заявка отменена' : 'Заявка в рейсе'}</p>
-  <h1 class="mt-1 font-display text-3xl font-semibold" data-testid="order-number">{order.publicNumber}</h1>
+  <div class="mt-1 flex flex-wrap items-center gap-2">
+    <h1 class="font-display text-3xl font-semibold" data-testid="order-number">{order.publicNumber}</h1>
+    <CopyNumber client:load number={order.publicNumber} />
+  </div>
   <p class="mt-2 text-sm">
     <span class:list={['rounded-full px-2.5 py-1', cancelled ? 'bg-sand text-muted' : 'bg-moss/10 text-moss']}>
       {order.statusLabel}
@@ -38,10 +42,10 @@ const cancelled = order.status === 'cancelled';
   {cancelled && (
     <p class="mt-4 text-sm text-muted">Место этой заявки возвращено в свободный остаток рейса.</p>
   )}
-  <h2 class="mt-8 font-serif text-xl">Состав</h2>
+  <h2 class="mt-8 font-display text-xl font-semibold">Состав</h2>
   <ul class="mt-3 divide-y divide-line">
     {order.lines.map((line) => (
-      <li class="flex items-baseline justify-between gap-4 py-3 text-sm">
+      <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm">
         <span>
           {line.name}
           <span class="text-muted"> · {line.quantityLabel}{line.pieceLabel ? ` · ${line.pieceLabel}` : ''}</span>

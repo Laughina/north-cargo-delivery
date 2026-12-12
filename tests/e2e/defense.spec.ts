@@ -188,6 +188,10 @@ test('витрина проводит сценарий защиты и каби�
   await page.getByTestId('confirm-order').click();
   const number = (await page.getByTestId('order-number').textContent())?.trim() ?? '';
   expect(number).toMatch(/^SG-\d+$/);
+  await expect(page).toHaveURL(new RegExp(`/order/${number}`));
+  await page.reload();
+  await expect(page.getByTestId('order-number')).toHaveText(number);
+  await expect(page.getByRole('button', { name: 'Скопировать номер' })).toBeVisible();
 
   await page.goto('/cabinet/login');
   await page.waitForFunction(() => {
@@ -204,6 +208,8 @@ test('витрина проводит сценарий защиты и каби�
   await page.getByTestId('flight-card').filter({ hasText: '3 960' }).click();
   await expect(page.getByTestId('customer-contact').filter({ hasText: '+7 914 100-20-30' })).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.getByTestId(`cancel-${number}`).click();
   await expect(page.getByTestId('free-kg')).toContainText('4 000 кг');
   await expect(page.getByTestId('free-m3')).toContainText('16 м³');
@@ -231,6 +237,8 @@ test('поиск заявки не перезагружает страницу',
   await lookup;
   await expect(page.getByTestId('order-number')).toHaveText('SG-HOLD');
   expect(documents).toEqual([]);
+  await page.reload();
+  await expect(page.getByTestId('order-number')).toHaveText('SG-HOLD');
 });
 
 test('на узком экране количество товара меняется круглыми кнопками', async ({ page }) => {
@@ -246,4 +254,31 @@ test('на узком экране количество товара меняе�
   await minus.click();
   await expect(input).toHaveValue('0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('пересчёт блокирует подтверждение, лишние строки своего груза удаляются отдельно', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('astro-island:not([ssr])').first().waitFor();
+  await page.getByTestId('direction-bulunsky').click();
+  await page.getByTestId('qty-eggs').fill('2');
+  await page.getByTestId('customer-name').fill('Ирина');
+  await page.getByTestId('customer-contact').fill('buyer@example.org');
+  const confirm = page.getByTestId('confirm-order');
+  await expect(confirm).toBeEnabled();
+  await page.route('**/api/quote', (route) => route.abort());
+  await page.getByTestId('qty-eggs').fill('3');
+  await expect(confirm).toBeDisabled();
+  await expect(page.getByTestId('quote-error')).toBeVisible();
+  await expect(page.getByTestId('total-cost')).toHaveCount(0);
+  await page.unroute('**/api/quote');
+  await page.getByRole('button', { name: 'Повторить расчёт' }).click();
+  await expect(confirm).toBeEnabled();
+  await page.getByTestId('custom-name').fill('Инструменты');
+  const add = page.getByRole('button', { name: 'Ещё одна строка своего груза' });
+  await add.click();
+  await add.click();
+  await page.getByRole('button', { name: 'Убрать груз 2' }).click();
+  await add.click();
+  await expect(page.getByLabel('Название', { exact: true })).toHaveCount(3);
+  await expect(page.getByTestId('custom-name')).toHaveValue('Инструменты');
 });

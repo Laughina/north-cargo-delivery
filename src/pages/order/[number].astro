@@ -13,7 +13,14 @@ if (!order) {
 <Base title={order ? order.publicNumber : 'Заявка не найдена'} current="track">
   {order ? (
     <div class="mx-auto max-w-2xl">
+      {Astro.url.searchParams.get('created') === '1' && order.status === 'confirmed' && (
+        <p class="mb-4 rounded-2xl bg-moss/10 p-4 text-moss" role="status">Заявка сохранена. Сохраните номер, чтобы проверить дату и статус рейса.</p>
+      )}
       <OrderStatus order={order} />
+      <div class="mt-4 flex flex-wrap items-center gap-4">
+        <a class="rounded-xl bg-tide px-4 py-3 text-white" href="/">Новая заявка</a>
+        <a class="text-tide underline underline-offset-4" href="/track">Проверить другой номер</a>
+      </div>
     </div>
   ) : (
     <section class="mx-auto max-w-xl">

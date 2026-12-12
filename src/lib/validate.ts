@@ -10,6 +10,7 @@ export type ConfirmRequest = QuoteRequest & {
   customerName: string;
   customerContact: string;
   expectedFlightId: number;
+  expectedTotalKopecks?: number;
 };
 
 function asRecord(body: unknown): Record<string, unknown> {
@@ -74,5 +75,10 @@ export function parseConfirmRequest(body: unknown): ConfirmRequest {
     throw new UserFacingError('Укажите телефон или другой контакт: от 5 до 120 символов.');
   }
   const expectedFlightId = asPositiveInt(raw.expectedFlightId, 'Сначала дождитесь даты рейса.');
-  return { ...quote, customerName, customerContact, expectedFlightId };
+  const expectedTotalKopecks = raw.expectedTotalKopecks;
+  if (expectedTotalKopecks !== undefined &&
+      (typeof expectedTotalKopecks !== 'number' || !Number.isSafeInteger(expectedTotalKopecks) || expectedTotalKopecks < 0)) {
+    throw new UserFacingError('Проверьте итоговую сумму.');
+  }
+  return { ...quote, customerName, customerContact, expectedFlightId, expectedTotalKopecks };
 }

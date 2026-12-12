@@ -1,3 +1,4 @@
+import CopyNumber from './CopyNumber';
 import { Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { formatKg, formatM3, formatMoney } from '../lib/format';
@@ -5,25 +6,27 @@ import type { PublicOrderDTO } from '../lib/types';
 
 type Props = {
   initialNumber?: string;
+  initialOrder: PublicOrderDTO | null;
 };
 
-export default function TrackSearch({ initialNumber = '' }: Props) {
+export default function TrackSearch({ initialNumber = '', initialOrder }: Props) {
   const [number, setNumber] = useState(initialNumber);
-  const [order, setOrder] = useState<PublicOrderDTO | null>(null);
-  const [missing, setMissing] = useState('');
+  const [order, setOrder] = useState(initialOrder);
+  const [missing, setMissing] = useState(initialOrder ? '' : initialNumber);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
   async function lookup(event: FormEvent) {
     event.preventDefault();
-    const query = number.trim();
-    if (!query) return;
+    const query = number.trim().toUpperCase();
+    if (!query || pending) return;
+    setNumber(query);
     setPending(true);
     setError('');
     setMissing('');
     setOrder(null);
     const history = `${window.location.pathname}?n=${encodeURIComponent(query)}`;
-    window.history.replaceState(null, '', history);
+    window.history.replaceState(window.history.state, '', history);
     try {
       const response = await fetch(`/api/orders/${encodeURIComponent(query)}`, {
         headers: { accept: 'application/json' },
@@ -60,9 +63,12 @@ export default function TrackSearch({ initialNumber = '' }: Props) {
             value={number}
             onChange={(event) => setNumber(event.target.value)}
             data-testid="track-number"
+            placeholder="SG-10001"
+            required
+            disabled={pending}
           />
         </label>
-        <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-tide px-5 text-white sm:self-end" type="submit" disabled={pending}>
+        <button className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-tide px-5 text-white sm:self-end" type="submit" disabled={pending || !number.trim()}>
           <Search className="h-4 w-4" aria-hidden="true" />
           {pending ? 'Ищем…' : 'Показать'}
         </button>
@@ -79,7 +85,12 @@ export default function TrackSearch({ initialNumber = '' }: Props) {
         {order && (
           <article className="rise rounded-3xl border border-line bg-white p-5 shadow-sm md:p-8">
             <p className="text-sm text-muted">{order.status === 'cancelled' ? 'Заявка отменена' : 'Заявка в рейсе'}</p>
-            <h2 className="mt-1 font-display text-3xl font-semibold" data-testid="order-number">{order.publicNumber}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-3xl font-semibold" data-testid="order-number">
+                <a className="underline decoration-line underline-offset-4" href={`/order/${order.publicNumber}`}>{order.publicNumber}</a>
+              </h2>
+              <CopyNumber key={order.publicNumber} number={order.publicNumber} />
+            </div>
             <p className="mt-3">
               <span className={order.status === 'cancelled' ? 'rounded-full bg-sand px-2.5 py-1 text-sm text-muted' : 'rounded-full bg-moss/10 px-2.5 py-1 text-sm text-moss'}>
                 {order.statusLabel}
@@ -106,8 +117,8 @@ export default function TrackSearch({ initialNumber = '' }: Props) {
             {order.status === 'cancelled' && <p className="mt-4 text-sm text-muted">Место этой заявки возвращено в свободный остаток рейса.</p>}
             <h3 className="mt-8 font-display text-xl font-semibold">Состав</h3>
             <ul className="mt-3 divide-y divide-line">
-              {order.lines.map((line) => (
-                <li key={`${line.name}-${line.quantityLabel}`} className="flex items-baseline justify-between gap-4 py-3 text-sm">
+              {order.lines.map((line, index) => (
+                <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm">
                   <span>
                     {line.name}
                     <span className="text-muted"> · {line.quantityLabel}{line.pieceLabel ? ` · ${line.pieceLabel}` : ''}</span>

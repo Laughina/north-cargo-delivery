@@ -60,8 +60,21 @@ describe('резерв, отмена и перенос', () => {
     expect(refused.quote.flight?.id).toBe(second.id);
     expect(getSqlite().prepare('SELECT COUNT(*) AS n FROM "Order"').get()).toEqual({ n: 0 });
 
+    const changed = confirmCargo({
+      directionId: id,
+      customerName: 'Анна Егорова',
+      customerContact: '+7 914 000-11-22',
+      expectedFlightId: second.id,
+      expectedTotalKopecks: cargo.totalKopecks - 100,
+      cargo,
+    });
+    expect(changed.result).toBe('reconfirm');
+    expect(getSqlite().prepare('SELECT COUNT(*) AS n FROM "Order"').get()).toEqual({ n: 0 });
+    expect(readFlight(getSqlite(), second.id)?.reservedGrams).toBe(0);
+
     const saved = confirmCargo({
       directionId: id,
+      expectedTotalKopecks: cargo.totalKopecks,
       customerName: 'Анна Егорова',
       customerContact: '+7 914 000-11-22',
       expectedFlightId: second.id,

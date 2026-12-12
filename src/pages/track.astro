@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import { getPublicOrderByNumber } from '../lib/catalog';
 import TrackSearch from '../components/TrackSearch';
 
-const initialNumber = (Astro.url.searchParams.get('n') ?? '').trim();
+const initialNumber = (Astro.url.searchParams.get('n') ?? '').trim().toUpperCase();
+const initialOrder = initialNumber ? await getPublicOrderByNumber(initialNumber) : null;
 ---
 
 <Base title="Статус заявки" current="track">
-  <TrackSearch client:load initialNumber={initialNumber} />
+  <TrackSearch client:load initialNumber={initialNumber} initialOrder={initialOrder} />
 </Base>

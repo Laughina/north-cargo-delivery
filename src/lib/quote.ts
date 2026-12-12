@@ -44,6 +44,7 @@ export async function confirmRequest(request: ConfirmRequest, now = new Date()):
     customerName: request.customerName,
     customerContact: request.customerContact,
     expectedFlightId: request.expectedFlightId,
+    expectedTotalKopecks: request.expectedTotalKopecks,
     cargo,
     now,
   });

@@ -4,7 +4,7 @@
     "jsx": "react-jsx",
     "strict": true,
     "baseUrl": ".",
-    "types": ["astro/client"]
+    "types": ["astro/client", "node"]
   },
   "include": ["src", "tests", "prisma", ".astro/types.d.ts"],
   "exclude": ["dist", "node_modules"]

@@ -64,7 +64,7 @@ type LineRow = {
 /** Статус по номеру. Контакт заказчика в выборку не входит. */
 export async function getPublicOrderByNumber(publicNumber: string): Promise<PublicOrderDTO | null> {
   const order = await prisma.order.findUnique({
-    where: { publicNumber },
+    where: { publicNumber: publicNumber.trim().toUpperCase() },
     select: {
       publicNumber: true,
       status: true,

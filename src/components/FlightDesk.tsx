@@ -8,45 +8,39 @@ const jsonHeaders = { 'content-type': 'application/json', accept: 'application/j
 export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }) {
   const [flight, setFlight] = useState(initial);
   const [toast, setToast] = useState('');
-  const [pendingId, setPendingId] = useState<number | null>(null);
+  const [pending, setPending] = useState<{ id: number; action: 'cancel' | 'transfer' } | null>(null);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLocaleLowerCase('ru');
+  const visible = flight.orders.filter((order) =>
+    `${order.publicNumber} ${order.customerName}`.toLocaleLowerCase('ru').includes(search),
+  );
 
-  async function reload(message: string) {
-    const response = await fetch(`/api/cabinet/flights/${flight.id}`, { headers: { accept: 'application/json' } });
-    const data = await response.json();
-    if (response.ok) setFlight(data as CabinetFlightDetail);
-    setToast(message);
-  }
-
-  async function cancel(orderId: number) {
-    setPendingId(orderId);
+  async function updateOrder(orderId: number, flightId?: number) {
+    if (pending) return;
+    const action = flightId === undefined ? 'cancel' : 'transfer';
+    setPending({ id: orderId, action });
+    setToast('');
+    setError('');
     try {
-      const response = await fetch(`/api/cabinet/orders/${orderId}/cancel`, {
+      const response = await fetch(`/api/cabinet/orders/${orderId}/${action}`, {
         method: 'POST',
         headers: jsonHeaders,
+        body: action === 'transfer' ? JSON.stringify({ flightId }) : undefined,
       });
       const data = await response.json();
       if (!response.ok) {
-        setToast(typeof data.error === 'string' ? data.error : 'Не удалось отменить заявку.');
+        setError(data.error || data.message || 'Не удалось изменить заявку.');
         return;
       }
-      await reload(typeof data.message === 'string' ? data.message : 'Заявка отменена. Вес и объём вернулись на рейс.');
+      setToast(data.message || (action === 'cancel' ? 'Заявка отменена.' : 'Заявка перенесена.'));
+      const latest = await fetch(`/api/cabinet/flights/${flight.id}`, { headers: { accept: 'application/json' } });
+      if (!latest.ok) throw new Error();
+      setFlight(await latest.json());
+    } catch {
+      setError('Не удалось получить актуальные данные. Обновите погрузочный лист перед следующим действием.');
     } finally {
-      setPendingId(null);
-    }
-  }
-
-  async function transfer(orderId: number, flightId: number) {
-    setPendingId(orderId);
-    try {
-      const response = await fetch(`/api/cabinet/orders/${orderId}/transfer`, {
-        method: 'POST',
-        headers: jsonHeaders,
-        body: JSON.stringify({ flightId }),
-      });
-      const data = await response.json();
-      await reload(typeof data.message === 'string' ? data.message : 'Готово.');
-    } finally {
-      setPendingId(null);
+      setPending(null);
     }
   }
 
@@ -66,6 +60,7 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
         </button>
       </div>
 
+      {error && <p className="mt-4 rounded-xl bg-red-50 p-4 text-danger" role="alert">{error}</p>}
       {toast && (
         <p className="rise mt-4 rounded-xl border border-moss/30 bg-white px-4 py-3 text-sm" role="status" data-testid="flash">
           {toast}
@@ -82,9 +77,15 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
 
       <h2 className="mt-8 font-display text-2xl font-semibold">Заявки</h2>
       {flight.orders.length === 0 && <p className="mt-2 text-muted">На этот рейс ещё ничего не подтверждали.</p>}
-      <div className="mt-4 grid gap-4">
+      {flight.orders.length > 0 && (
+        <input type="search" aria-label="Поиск заявок" placeholder="Номер заявки или имя заказчика"
+          className="no-print mt-3 h-12 w-full max-w-lg rounded-xl border border-line bg-white px-3"
+          value={query} onChange={(event) => setQuery(event.target.value)} />
+      )}
+      {flight.orders.length > 0 && !visible.length && <p className="no-print mt-4 text-muted">Заявки не найдены.</p>}
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-4">
         {flight.orders.map((order) => (
-          <section key={order.id} className="rounded-3xl border border-line bg-white p-5 shadow-sm" data-testid={`order-${order.publicNumber}`}>
+          <section key={order.id} className={`rounded-3xl border border-line bg-white p-5 shadow-sm ${visible.includes(order) ? '' : 'hidden print:block'}`} data-testid={`order-${order.publicNumber}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-display text-2xl font-semibold">{order.publicNumber}</h3>
               <span className={order.status === 'confirmed' ? 'rounded-full bg-moss/10 px-2.5 py-1 text-sm text-moss' : 'rounded-full bg-sand px-2.5 py-1 text-sm text-muted'}>
@@ -101,7 +102,7 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
               </div>
               <div>
                 <dt className="text-muted">Контакт</dt>
-                <dd data-testid="customer-contact">{order.customerContact}</dd>
+                <dd data-testid="customer-contact"><Contact value={order.customerContact} /></dd>
               </div>
               <div>
                 <dt className="text-muted">Груз</dt>
@@ -113,8 +114,8 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
               </div>
             </dl>
             <ul className="mt-3 text-sm text-muted">
-              {order.lines.map((line) => (
-                <li key={`${order.id}-${line.name}`}>
+              {order.lines.map((line, index) => (
+                <li key={index}>
                   {line.name} — {line.quantityLabel}{line.pieceLabel ? `, ${line.pieceLabel}` : ''}
                 </li>
               ))}
@@ -125,10 +126,10 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
                   className="h-11 rounded-xl border border-danger px-4 text-danger disabled:opacity-60"
                   type="button"
                   data-testid={`cancel-${order.publicNumber}`}
-                  disabled={pendingId === order.id}
-                  onClick={() => cancel(order.id)}
+                  disabled={Boolean(pending)}
+                  onClick={() => updateOrder(order.id)}
                 >
-                  {pendingId === order.id ? 'Отменяем…' : 'Отменить'}
+                  {pending?.id === order.id && pending.action === 'cancel' ? 'Отменяем…' : 'Отменить'}
                 </button>
                 {flight.transferTargets.length > 0 && (
                   <form
@@ -136,12 +137,13 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
                     onSubmit={(event) => {
                       event.preventDefault();
                       const selected = new FormData(event.currentTarget).get('flightId');
-                      void transfer(order.id, Number(selected));
+                      if (selected) void updateOrder(order.id, Number(selected));
                     }}
                   >
                     <label className="grid flex-1 gap-1 text-sm">
                       Перенести на другой рейс
-                      <select className="h-11 rounded-xl border border-line bg-paper px-3" name="flightId" required>
+                      <select className="h-11 rounded-xl border border-line bg-paper px-3" name="flightId" required defaultValue="">
+                        <option value="" disabled>Выберите рейс</option>
                         {flight.transferTargets.map((target) => {
                           const ok = target.fitsWeight >= order.weightGrams && target.fitsVolume >= order.volumeCm3;
                           return (
@@ -153,7 +155,9 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
                         })}
                       </select>
                     </label>
-                    <button className="h-11 rounded-xl bg-tide px-4 text-white" type="submit" disabled={pendingId === order.id}>Перенести</button>
+                    <button className="h-11 rounded-xl bg-tide px-4 text-white" type="submit" disabled={Boolean(pending)}>
+                      {pending?.id === order.id && pending.action === 'transfer' ? 'Переносим…' : 'Перенести'}
+                    </button>
                   </form>
                 )}
               </div>
@@ -163,6 +167,14 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
       </div>
     </article>
   );
+}
+
+function Contact({ value }: { value: string }) {
+  const phone = value.replace(/[ ()-]/g, '');
+  let href = '';
+  if (/^\+?\d{7,15}$/.test(phone)) href = `tel:${phone}`;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) href = `mailto:${encodeURIComponent(value).replace('%40', '@')}`;
+  return href ? <a href={href} className="text-tide underline underline-offset-4">{value}</a> : <>{value}</>;
 }
 
 function Meter({ label, free, bar, testId }: { label: string; free: string; bar: number; testId: string }) {

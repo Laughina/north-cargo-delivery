@@ -11,6 +11,7 @@ export type ConfirmCargoInput = {
   customerName: string;
   customerContact: string;
   expectedFlightId: number;
+  expectedTotalKopecks?: number;
   cargo: ResolvedCargo;
   now?: Date;
 };
@@ -94,11 +95,10 @@ export function confirmCargo(input: ConfirmCargoInput): ConfirmResult {
     }
 
     if (quote.flight.id !== input.expectedFlightId) {
-      const shown = flights.find((flight) => flight.id === input.expectedFlightId);
-      const message = shown
-        ? dateChangedText(quote.flight.whenLabel)
-        : dateChangedText(quote.flight.whenLabel);
-      return { result: 'reconfirm' as const, message, quote };
+      return { result: 'reconfirm' as const, message: dateChangedText(quote.flight.whenLabel), quote };
+    }
+    if (input.expectedTotalKopecks !== undefined && quote.totalKopecks !== input.expectedTotalKopecks) {
+      return { result: 'reconfirm' as const, message: 'Стоимость изменилась. Проверьте сумму и подтвердите заявку ещё раз.', quote };
     }
 
     const reserved = db

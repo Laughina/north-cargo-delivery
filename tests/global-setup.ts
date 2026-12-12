@@ -9,6 +9,7 @@ export default function setup(): void {
   for (const name of ['test.db', 'test.db-journal', 'test.db-wal', 'test.db-shm']) {
     fs.rmSync(path.join(root, 'data', name), { force: true });
   }
+  fs.writeFileSync(path.join(root, 'data', 'test.db'), '');
   execSync('npx prisma migrate deploy', {
     cwd: root,
     env: { ...process.env, DATABASE_URL: databaseUrl },
