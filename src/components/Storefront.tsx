@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateActio
 import { formatKg, formatM3, formatMoney, quantityLabel } from '../lib/format';
 import { go } from '../lib/go';
 import type { DirectionDTO, ProductDTO, QuoteDTO } from '../lib/types';
+import ProductPhoto from './ProductPhoto';
 import { Routes } from './Routes';
 import VolumeInput from './VolumeInput';
 
@@ -170,7 +171,7 @@ export default function Storefront({ directions, products }: Props) {
                 const quantity = quantities[product.id] ?? 0;
                 return (
                   <article key={product.id} data-selected={quantity > 0} className="product-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-                    <img src={product.imageUrl} alt="" className="h-44 w-full bg-ice object-contain p-3" />
+                    <ProductPhoto product={product} />
                     <div className="flex flex-1 flex-col p-4">
                       <h3 className="font-display text-lg font-semibold leading-snug">{product.name}</h3>
                       <p className="mt-1 text-sm leading-relaxed text-muted">{product.summary}</p>

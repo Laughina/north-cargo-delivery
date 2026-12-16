@@ -93,13 +93,14 @@ input[aria-invalid="true"] { border-color: var(--color-danger); }
   .storefront h1, main#content h1 { font-size: 1.75rem; line-height: 1.15; }
   .storefront h2 { font-size: 1.3rem; }
   .product-card { position: relative; }
-  .product-card img {
+  .product-card .product-photo {
     position: absolute;
     left: 0.85rem;
     top: 0.85rem;
     width: 72px;
     height: 72px;
-    padding: 0.35rem;
+    padding: 0.15rem;
+    border-bottom: 0;
     border-radius: 0.8rem;
   }
   .product-card h3, .product-card h3 + p { padding-left: 84px; }

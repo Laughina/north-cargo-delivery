@@ -1,4 +1,5 @@
 import type { ResolvedLine } from './cargo';
+import { products as referenceProducts } from './reference-data';
 import { readFlights } from './flight-rows';
 import { toFlightBrief, toPublicOrder, type PublicOrderSource } from './present';
 import { prisma } from './prisma';
@@ -6,6 +7,12 @@ import { getSqlite } from './sqlite';
 import type { DirectionDTO, ProductDTO, PublicOrderDTO } from './types';
 
 export type { DirectionDTO, ProductDTO };
+
+// В ранее созданных базах сохранились пути к старым иллюстрациям.
+export function productPhoto(slug: string, url: string) {
+  if (url !== `/products/${slug}.svg`) return url;
+  return referenceProducts.find((item) => item.slug === slug)?.imageUrl ?? url;
+}
 
 export async function listCatalog(): Promise<{ directions: DirectionDTO[]; products: ProductDTO[] }> {
   const [directions, products] = await Promise.all([
@@ -29,7 +36,7 @@ export async function listCatalog(): Promise<{ directions: DirectionDTO[]; produ
       slug: product.slug,
       name: product.name,
       summary: product.summary,
-      imageUrl: product.imageUrl,
+      imageUrl: productPhoto(product.slug, product.imageUrl),
       saleOne: product.saleOne,
       saleFew: product.saleFew,
       saleMany: product.saleMany,

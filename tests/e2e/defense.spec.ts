@@ -312,3 +312,26 @@ test('статус с главной и расчёт объёма по разм�
   await expect(page.locator('.step-total')).toHaveText(await page.getByTestId('total-cost').innerText());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test('фотографии продуктов открываются на телефоне без изменения заявки', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const photos = page.getByRole('button', { name: /Увеличить фото/ });
+  await expect(photos).toHaveCount(4);
+  for (const photo of await photos.all()) {
+    await expect(photo.locator('img')).toHaveAttribute('src', /\.webp$/);
+    await photo.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => dialog.locator('img').first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    if (await dialog.getByLabel('Фото 2').count()) {
+      await dialog.getByLabel('Фото 2').click();
+      await expect(dialog.getByAltText('Пшеничная мука крупным планом')).toHaveAttribute('src', '/products/flour-example.webp');
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(photo).toBeFocused();
+  }
+  await expect(page.getByTestId('qty-flour')).toHaveValue('0');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
