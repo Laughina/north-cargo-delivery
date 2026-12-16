@@ -1,8 +1,10 @@
-import { Box, CalendarClock, MapPin, Minus, Package, Plus, Scale, Snowflake, Trash2 } from 'lucide-react';
+import { MapPin, Minus, Package, Plus, Scale, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { formatKg, formatM3, formatMoney, quantityLabel } from '../lib/format';
 import { go } from '../lib/go';
 import type { DirectionDTO, ProductDTO, QuoteDTO } from '../lib/types';
+import { Routes } from './Routes';
+import VolumeInput from './VolumeInput';
 
 type CustomDraft = {
   key: string;
@@ -22,6 +24,9 @@ function emptyCustom(key = 'main'): CustomDraft {
 }
 
 export default function Storefront({ directions, products }: Props) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
   const [directionId, setDirectionId] = useState<number | null>(null);
   const [quantities, setQuantities] = useState<Record<number, number>>({});
   const [customs, setCustoms] = useState<CustomDraft[]>([emptyCustom()]);
@@ -58,6 +63,7 @@ export default function Storefront({ directions, products }: Props) {
     draft: typeof draft;
     quote?: QuoteDTO;
     error?: string;
+    retryable?: boolean;
     reconfirm?: boolean;
   } | null>(null);
   const current = calculation?.draft === draft ? calculation : null;
@@ -79,9 +85,9 @@ export default function Storefront({ directions, products }: Props) {
         const data = await response.json();
         if (controller.signal.aborted) return;
         if (response.ok) setCalculation({ draft, quote: data });
-        else setCalculation({ draft, error: data.error || 'Не удалось посчитать заявку.' });
+        else setCalculation({ draft, retryable: response.status >= 500, error: data.error || 'Не удалось посчитать заявку.' });
       } catch {
-        if (!controller.signal.aborted) setCalculation({ draft, error: 'Нет связи с сервером.' });
+        if (!controller.signal.aborted) setCalculation({ draft, retryable: true, error: 'Нет связи с сервером.' });
       }
     }, 200);
     return () => {
@@ -132,39 +138,7 @@ export default function Storefront({ directions, products }: Props) {
   }
 
   return (
-    <fieldset disabled={busy} className="storefront grid min-w-0 gap-5 lg:gap-8">
-      <section className="rise overflow-hidden rounded-3xl bg-tide text-white shadow-sm">
-        <div className="grid gap-5 p-5 md:grid-cols-[1.2fr_1fr] md:p-8 lg:p-10">
-          <div>
-            <p className="inline-flex items-center gap-2 text-sm text-white/70">
-              <Snowflake className="h-4 w-4" aria-hidden="true" />
-              Якутск · северные улусы
-            </p>
-            <h1 className="mt-2 max-w-xl font-display text-3xl font-semibold leading-tight tracking-tight lg:text-5xl">
-              Груз в северные улусы раз в неделю
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/85 md:text-base">
-              Выберите улус и укажите груз. Покажем ближайший рейс и рассчитаем доставку по весу и объёму.
-            </p>
-          </div>
-          <dl className="grid grid-cols-3 content-end gap-1.5 sm:gap-3">
-            {[
-              { label: 'Вес', value: '4 000 кг', icon: Scale },
-              { label: 'Отсек', value: '16 м³', icon: Box },
-              { label: 'Ритм', value: '7 дней', icon: CalendarClock },
-            ].map((fact) => (
-              <div key={fact.label} className="rounded-xl bg-white/10 px-2 py-2 lg:p-4">
-                <dt className="flex items-center gap-2 text-xs text-white/70">
-                  <fact.icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  {fact.label}
-                </dt>
-                <dd className="mt-1 whitespace-nowrap font-display text-sm font-semibold lg:text-xl">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
+    <fieldset disabled={!ready || busy} aria-busy={!ready || busy} className="storefront grid min-w-0 gap-5 lg:gap-8">
       <ol className="application-steps grid grid-cols-3 gap-1 sm:gap-3" aria-label="Шаги заявки">
         {[
           { id: 'destination', label: 'Куда', icon: MapPin },
@@ -172,56 +146,17 @@ export default function Storefront({ directions, products }: Props) {
           { id: 'checkout', label: 'Итого', icon: Scale },
         ].map((item, index) => (
           <li key={item.id}>
-            <a href={`#${item.id}`} aria-current={step === index + 1 ? 'step' : undefined}>
+            <a href={`#${item.id}`}
+              aria-label={item.id === 'checkout' && quote ? `Итого ${formatMoney(quote.totalKopecks)}` : undefined}
+              aria-current={step === index + 1 ? 'step' : undefined}>
               <item.icon className="size-4" aria-hidden="true" />
-              {item.label}
+              {item.id === 'checkout' && quote ? <span className="step-total">{formatMoney(quote.totalKopecks)}</span> : item.label}
             </a>
           </li>
         ))}
       </ol>
 
-      <section id="destination">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h2 className="font-display text-2xl font-semibold">1. Куда везти</h2>
-          <p className="text-sm text-muted">Остатки на момент открытия страницы</p>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {directions.map((item) => {
-            const selected = item.id === directionId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`direction-${item.slug}`}
-                aria-pressed={selected}
-                onClick={() => setDirectionId(item.id)}
-                className={
-                  selected
-                    ? 'rounded-2xl border border-tide bg-white p-4 text-left shadow-sm ring-1 ring-tide transition'
-                    : 'rounded-2xl border border-line bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-tide/30 hover:shadow-sm'
-                }
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <span className="font-medium">{item.name}</span>
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-tide" aria-hidden="true" />
-                </span>
-                <span className="mt-1 block text-sm text-copper-2">центр — {item.center}</span>
-                <span className="mt-2 block text-sm leading-relaxed text-muted max-sm:hidden">{item.summary}</span>
-                {selected && (
-                  <ul className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
-                    {item.flights.length === 0 && <li>Рейсов пока нет. Их открывает диспетчер.</li>}
-                    {item.flights.map((flight) => (
-                      <li key={flight.id}>
-                        {flight.whenLabel}: свободно {formatKg(flight.freeGrams)} и {formatM3(flight.freeCm3)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <Routes directions={directions} directionId={directionId} onSelect={setDirectionId} />
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid gap-8">
@@ -234,7 +169,7 @@ export default function Storefront({ directions, products }: Props) {
               {products.map((product) => {
                 const quantity = quantities[product.id] ?? 0;
                 return (
-                  <article key={product.id} className="product-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+                  <article key={product.id} data-selected={quantity > 0} className="product-card flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
                     <img src={product.imageUrl} alt="" className="h-44 w-full bg-ice object-contain p-3" />
                     <div className="flex flex-1 flex-col p-4">
                       <h3 className="font-display text-lg font-semibold leading-snug">{product.name}</h3>
@@ -300,7 +235,10 @@ export default function Storefront({ directions, products }: Props) {
                       <span className="text-sm font-medium">Груз {index + 1}</span>
                       <button type="button" className="grid size-11 place-items-center rounded-full bg-paper text-danger hover:bg-red-50"
                         title="Убрать груз" aria-label={`Убрать груз ${index + 1}`}
-                        onClick={() => setCustoms((rows) => rows.length === 1 ? [emptyCustom()] : rows.filter((row) => row.key !== custom.key))}>
+                        onClick={() => {
+                          const replacement = emptyCustom(`extra-${nextRow.current++}`);
+                          setCustoms((rows) => rows.length === 1 ? [replacement] : rows.filter((row) => row.key !== custom.key));
+                        }}>
                         <Trash2 size={18} aria-hidden="true" />
                       </button>
                     </div>
@@ -338,17 +276,8 @@ export default function Storefront({ directions, products }: Props) {
                       onChange={(event) => updateCustom(setCustoms, custom.key, { weightKg: event.target.value })}
                     />
                   </label>
-                  <label className="grid gap-1 text-sm">
-                    Объём одной упаковки, м³
-                    <input
-                      data-testid={index === 0 ? 'custom-volume' : undefined}
-                      className="h-11 rounded-lg border border-line bg-paper px-3"
-                      inputMode="decimal"
-                      placeholder="0,10"
-                      value={custom.volumeM3}
-                      onChange={(event) => updateCustom(setCustoms, custom.key, { volumeM3: event.target.value })}
-                    />
-                  </label>
+                  <VolumeInput first={index === 0} value={custom.volumeM3}
+                    onChange={(volumeM3) => updateCustom(setCustoms, custom.key, { volumeM3 })} />
                 </div>
               ))}
               <button type="button" className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-medium text-tide"
@@ -379,15 +308,18 @@ export default function Storefront({ directions, products }: Props) {
             {current?.error && (
               <div className="mt-3 text-sm" role="alert">
                 <p className="text-danger" data-testid="quote-error">{current.error}</p>
-                <button type="button" className="min-h-11 text-tide underline" onClick={() => {
+                {current.retryable && <button type="button" className="min-h-11 text-tide underline" onClick={() => {
                   setCalculation(null);
                   setRetry((value) => value + 1);
-                }}>Повторить расчёт</button>
+                }}>Повторить расчёт</button>}
               </div>
             )}
             {quote && (
               <div className="mt-4 grid gap-3 text-sm">
-                <p className="font-medium">{direction?.name} · {direction?.center}</p>
+                <a className="route-edit" href="#destination">
+                  <MapPin size={16} aria-hidden="true" /> Якутск → {direction?.center}
+                  <span>Изменить</span>
+                </a>
                 <ul className="divide-y divide-line">
                   {quote.lines.map((line, index) => (
                     <li key={index} className="py-2">

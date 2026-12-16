@@ -159,8 +159,8 @@ test('витрина проводит сценарий защиты и каби�
     return island !== null && !island.hasAttribute('ssr');
   });
   await page.getByTestId('direction-bulunsky').click();
-  await expect(page.getByTestId('direction-bulunsky')).toContainText('100 кг');
-  await expect(page.getByTestId('direction-bulunsky')).toContainText('0,15 м³');
+  await expect(page.getByTestId('availability')).toContainText('100 кг');
+  await expect(page.getByTestId('availability')).toContainText('0,15 м³');
 
   await page.getByTestId('qty-sunny-gold').fill('2');
   await page.getByTestId('qty-eggs').fill('4');
@@ -281,4 +281,34 @@ test('пересчёт блокирует подтверждение, лишни
   await add.click();
   await expect(page.getByLabel('Название', { exact: true })).toHaveCount(3);
   await expect(page.getByTestId('custom-name')).toHaveValue('Инструменты');
+});
+
+test('статус с главной и расчёт объёма по размерам на телефоне', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByLabel('Номер заявки').fill('sg-hold');
+  await page.getByRole('button', { name: 'Отследить' }).click();
+  await expect(page.getByTestId('order-number')).toHaveText('SG-HOLD');
+  await page.goto('/');
+  await page.locator('astro-island:not([ssr])').first().waitFor();
+  const route = page.getByTestId('direction-bulunsky');
+  await expect(route).toContainText('Тикси');
+  await expect(route.locator('.route-date')).toContainText(/\d{2}:\d{2}/);
+  await route.click();
+  await page.getByRole('link', { name: 'Выбрать груз' }).click();
+  await expect(page).toHaveURL(/#cargo$/);
+  await page.getByTestId('custom-name').fill('Коробка');
+  await page.getByTestId('custom-weight').fill('1');
+  await page.getByTestId('custom-qty').fill('2');
+  await page.getByText('Рассчитать по размерам').click();
+  await page.getByLabel('Длина, см').fill('40');
+  await page.getByLabel('Ширина, см').fill('30');
+  await page.getByLabel('Высота, см').fill('0');
+  await expect(page.getByRole('button', { name: 'Применить объём' })).toBeDisabled();
+  await page.getByLabel('Высота, см').fill('25,5');
+  await page.getByRole('button', { name: 'Применить объём' }).click();
+  await expect(page.getByTestId('custom-volume')).toHaveValue('0,0306');
+  await expect(page.getByTestId('volume-total')).toHaveText('0,0612 м³');
+  await expect(page.locator('.step-total')).toHaveText(await page.getByTestId('total-cost').innerText());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

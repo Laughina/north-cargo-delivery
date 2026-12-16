@@ -1,0 +1,147 @@
+.delivery-hero {
+  color: white;
+  padding: 38px 44px;
+  min-height: 328px;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  background: #0b3145 url(/north-road.svg) right center / auto 100% no-repeat;
+  border-radius: 24px;
+}
+.delivery-hero > div { min-width: 0; }
+.delivery-hero p, .delivery-hero form, .delivery-hero button, .route-name, .route-date, .route-edit, .volume-help summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.delivery-hero p { font-size: .9rem; color: #d3e6ee; }
+.delivery-hero p svg { color: #ffaf73; }
+.delivery-hero h1 {
+  font: 700 clamp(2.2rem,4vw,3.3rem)/1.07 var(--font-display);
+  letter-spacing: -.04em;
+  margin: 14px 0 28px;
+}
+.delivery-hero form {
+  width: min(100%, 398px);
+  border-radius: 15px;
+  color: var(--color-muted);
+  background: white;
+  padding: 5px 5px 5px 16px;
+  gap: 12px;
+}
+.delivery-hero form input { flex: 1; width: 0; color: var(--color-ink); height: 44px; }
+.delivery-hero input::placeholder { color: var(--color-muted); }
+.delivery-hero button {
+  justify-content: center;
+  background: #ffb274;
+  border-radius: 11px;
+  color: #132c3a;
+  font-size: .95rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding-inline: 16px;
+}
+.delivery-hero button:hover { background: #ffcb99; }
+.route-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px; }
+.route-heading h2 { font: 700 1.65rem/1.2 var(--font-display); letter-spacing: -.025em; }
+.route-heading p { font-size: .875rem; color: var(--color-muted); }
+.route-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+.route {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border-radius: 18px;
+  background: white;
+  padding: 18px 20px;
+  border: 1px solid #d5e0e6;
+  transition: background-color .18s, border-color .18s;
+}
+.route-name { width: 100%; justify-content: space-between; font: 700 1.22rem/1.35 var(--font-display); }
+.route-name svg { color: var(--color-muted); flex-shrink: 0; }
+.route-district { color: var(--color-muted); font-size: .88rem; margin-block: 4px 14px; }
+.route-date { font-size: .875rem; color: var(--color-tide-2); font-weight: 500; margin-top: auto; }
+.route:hover, .route[aria-pressed=true], .product-card[data-selected=true] { border-color: var(--color-tide-2); }
+.route[aria-pressed=true] { background: var(--color-ice); box-shadow: inset 0 0 0 1px var(--color-tide-2); }
+.route[aria-pressed=true] .route-name svg { color: var(--color-tide); }
+.route-list { grid-auto-flow: row dense; }
+.route-availability {
+  grid-column: 1 / -1;
+  background: var(--color-ice);
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  color: #435b69;
+  font-size: .85rem;
+}
+.route-availability h3 { font: 700 1.1rem var(--font-display); color: var(--color-tide); margin-bottom: 4px; }
+.route-availability p { max-width: 32ch; }
+.route-availability ul { display: flex; flex-wrap: wrap; flex: 1 1 280px; gap: 12px 26px; }
+.route-availability strong { display: block; color: var(--color-tide); margin-top: 3px; }
+.route-availability a {
+  display: inline-flex; gap: 8px; align-items: center; justify-content: center;
+  border-radius: 12px; min-height: 44px; padding-inline: 16px; background: var(--color-tide); color: white; font-weight: 500;
+}
+@media (max-width: 700px) {
+  .route-availability a { width: 100%; }
+  .route-availability li { width: 100%; display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; }
+}
+.route-edit { padding: 12px; background: var(--color-ice); border-radius: 12px; flex-wrap: wrap; font-weight: 500; }
+.route-edit span { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
+.volume-help { background: var(--color-ice); border-radius: 12px; padding-inline: 14px; }
+.volume-help[open] { padding-bottom: 14px; }
+.volume-help summary { color: var(--color-tide); font-size: .9rem; font-weight: 500; min-height: 44px; cursor: pointer; }
+.volume-help summary::after { content: '+'; margin-left: auto; font-size: 1.1rem; }
+.volume-help[open] summary::after { content: '−'; }
+.application-steps .step-total { font-variant-numeric: tabular-nums; }
+@media (min-width: 701px) and (max-width: 1090px) {
+  .delivery-hero {
+    background-size: auto 100%;
+    background-position: bottom right;
+    padding: 28px 30px;
+    min-height: 0;
+    background-image: linear-gradient(90deg, #0b3145, transparent 43%), url(/north-road.svg);
+  }
+  .delivery-hero form { width: 345px; }
+  .delivery-hero h1 { font-size: 4.1vw; }
+}
+@media (max-width: 1023px) {
+  .delivery-hero { margin-bottom: 20px; }
+}
+@media (max-width: 940px) {
+  .route-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 700px) {
+  .delivery-hero {
+    background-position: right bottom;
+    background-size: 100% 42%, 100% auto;
+    background-image: linear-gradient(#0b3145,transparent 32%), url(/north-road.svg);
+    padding: 22px 18px clamp(144px,40vw,242px);
+    display: block;
+    min-height: 0;
+    border-radius: 18px;
+    margin-bottom: 13px;
+  }
+  .delivery-hero form { width: 100%; gap: 6px; padding: 4px 4px 4px 10px; }
+  .delivery-hero form > svg { display: none; }
+  .delivery-hero button { font-size: .85rem; padding-inline: 12px; }
+  .delivery-hero h1 { margin: 10px 0 18px; }
+  .route-list { margin-top: 12px; gap: 10px; }
+  .route { padding: 14px; }
+  .route-name { font-size: 1.05rem; }
+  .route-district { margin-block: 2px 8px; }
+  .route-heading p { font-size: .8rem; }
+}
+@media (max-width: 540px) {
+  .route-list { grid-template-columns: 1fr; }
+  .route { border-radius: 14px; }
+  .application-steps:has(.step-total) { grid-template-columns: 1fr 1fr 1.3fr; }
+  .application-steps .step-total { font-size: .8rem; }
+  .application-steps a:has(.step-total) svg { display: none; }
+}
+@media (max-width: 375px) {
+  .delivery-hero button svg { display: none; }
+  .delivery-hero input::placeholder { font-size: .88rem; }
+}

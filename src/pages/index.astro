@@ -1,4 +1,6 @@
 ---
+import '../styles/storefront.css';
+import { ArrowRight, MapPin, Search } from 'lucide-react';
 import Base from '../layouts/Base.astro';
 import Storefront from '../components/Storefront';
 import { listCatalog } from '../lib/catalog';
@@ -20,6 +22,20 @@ try {
   {setupError ? (
     <p class="rounded-2xl border border-line bg-card p-6">{setupError}</p>
   ) : (
-    <Storefront client:load directions={directions} products={products} />
+    <>
+      <section class="delivery-hero">
+        <div>
+          <p><MapPin size={16} aria-hidden="true" /> Из Якутска каждую неделю</p>
+          <h1>Доставка грузов<br />в северные улусы</h1>
+          <form action="/track" method="get" role="search" aria-label="Статус заявки">
+            <Search size={18} aria-hidden="true" />
+            <input name="n" aria-label="Номер заявки" placeholder="Номер заявки" maxlength={60}
+              required pattern=".*\S.*" autocapitalize="characters" />
+            <button type="submit">Отследить <ArrowRight size={17} aria-hidden="true" /></button>
+          </form>
+        </div>
+      </section>
+      <Storefront client:load directions={directions} products={products} />
+    </>
   )}
 </Base>

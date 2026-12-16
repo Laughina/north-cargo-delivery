@@ -1,5 +1,5 @@
 ---
-import { LayoutDashboard, PackageSearch, Search } from 'lucide-react';
+import { LayoutDashboard, PackageSearch, Search, Truck } from 'lucide-react';
 import LogoutButton from './LogoutButton';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 const { current } = Astro.props;
 const user = Astro.locals.user;
 const links = [
-  { href: '/', id: 'store' as const, label: 'Витрина', icon: PackageSearch },
+  { href: '/', id: 'store' as const, label: 'Оформить заявку', icon: PackageSearch },
   { href: '/track', id: 'track' as const, label: 'Статус заявки', icon: Search },
   { href: user ? '/cabinet' : '/cabinet/login', id: 'cabinet' as const, label: 'Диспетчер', icon: LayoutDashboard },
 ];
@@ -18,10 +18,7 @@ const links = [
   <div class="site-navigation mx-auto flex w-[min(1120px,calc(100%-1.5rem))] flex-wrap items-center justify-between gap-3 py-3">
     <a href="/" class="flex items-center gap-3">
       <span class="grid h-10 w-10 place-items-center rounded-xl bg-tide text-white shadow-sm" aria-hidden="true">
-        <svg viewBox="0 0 32 32" class="h-6 w-6" fill="none">
-          <path d="M16 5l7.5 20h-15L16 5z" stroke="currentColor" stroke-width="1.7" />
-          <path d="M16 13v7" stroke="#f0b48a" stroke-width="1.7" stroke-linecap="round" />
-        </svg>
+        <Truck size={24} />
       </span>
       <span>
         <span class="block font-display text-lg font-semibold leading-none tracking-tight">Северный груз</span>

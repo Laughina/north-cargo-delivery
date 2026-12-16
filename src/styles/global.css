@@ -92,8 +92,6 @@ input[aria-invalid="true"] { border-color: var(--color-danger); }
   .storefront { gap: 0.8rem; }
   .storefront h1, main#content h1 { font-size: 1.75rem; line-height: 1.15; }
   .storefront h2 { font-size: 1.3rem; }
-  .storefront #destination button { padding: 0.75rem; }
-  .storefront #destination > div:last-child { gap: 0.55rem; margin-top: 0.75rem; }
   .product-card { position: relative; }
   .product-card img {
     position: absolute;
@@ -119,8 +117,6 @@ input[aria-invalid="true"] { border-color: var(--color-danger); }
 @media (max-width: 389px) {
   .site-navigation:has(button) > a > span:first-child { display: none; }
   .site-navigation > a > span:last-child span:first-child { font-size: 0.9rem; }
-  .storefront .rise dl > div { padding-inline: 0.25rem; text-align: center; }
-  .storefront .rise dt { justify-content: center; gap: 0.25rem; }
   .flight-stats p:first-child { font-size: 0.7rem; }
 }
 
