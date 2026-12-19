@@ -84,7 +84,7 @@ export default function TrackSearch({ initialNumber = '', initialOrder }: Props)
         {missing && <p data-testid="track-missing">Заявка {missing} не найдена.</p>}
         {order && (
           <article className="rise rounded-3xl border border-line bg-white p-5 shadow-sm md:p-8">
-            <p className="text-sm text-muted">{order.status === 'cancelled' ? 'Заявка отменена' : 'Заявка в рейсе'}</p>
+            <p className="text-sm text-muted">{order.status === 'cancelled' ? 'Заявка отменена' : 'Отслеживание груза'}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h2 className="font-display text-3xl font-semibold" data-testid="order-number">
                 <a className="underline decoration-line underline-offset-4" href={`/order/${order.publicNumber}`}>{order.publicNumber}</a>

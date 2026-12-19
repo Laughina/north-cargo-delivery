@@ -22,6 +22,7 @@ export const POST: APIRoute = async ({ params, request, cookies }) => {
     setFlash(cookies, 'Заявка не найдена.');
     return redirect303('/cabinet');
   }
+  if (result.result === 'locked') return json({error: 'Отправленный груз нельзя отменить.'},409);
   const message = cancelMessage(result.result);
   if (asJson) return json({ result: result.result, message, flightId: result.flightId });
   setFlash(cookies, message);

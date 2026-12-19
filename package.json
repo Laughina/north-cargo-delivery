@@ -11,6 +11,7 @@
     "setup": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
     "seed:demo": "tsx prisma/seed-demo.ts",
     "demo:admin": "tsx prisma/demo-admin.ts",
+    "showcase": "tsx prisma/prepare-showcase.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "postinstall": "prisma generate"

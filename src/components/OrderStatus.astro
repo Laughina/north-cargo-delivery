@@ -11,7 +11,7 @@ const cancelled = order.status === 'cancelled';
 ---
 
 <article class="rounded-3xl border border-line bg-white p-5 shadow-sm md:p-8">
-  <p class="text-sm text-muted">{cancelled ? 'Заявка отменена' : 'Заявка в рейсе'}</p>
+  <p class="text-sm text-muted">{cancelled ? 'Заявка отменена' : 'Отслеживание груза'}</p>
   <div class="mt-1 flex flex-wrap items-center gap-2">
     <h1 class="font-display text-3xl font-semibold" data-testid="order-number">{order.publicNumber}</h1>
     <CopyNumber client:load number={order.publicNumber} />
@@ -21,6 +21,9 @@ const cancelled = order.status === 'cancelled';
       {order.statusLabel}
     </span>
   </p>
+  {!cancelled && <ol class="my-5 flex gap-2 text-xs">
+    {['Принят','В пути','Доставлен'].map((step,i) => <li class:list={['flex-1 border-t-4 pt-2',i <= ['confirmed','transit','delivered'].indexOf(order.status) ? 'border-moss text-moss':'border-line text-muted']}>{step}</li>)}
+  </ol>}
   <dl class="mt-6 grid gap-4 sm:grid-cols-2">
     <div>
       <dt class="text-sm text-muted">Направление</dt>

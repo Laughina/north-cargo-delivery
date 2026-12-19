@@ -104,6 +104,8 @@ export type PublicOrderSource = {
 };
 
 export function statusLabel(status: string): string {
+  if (status === 'transit') return 'В пути';
+  if (status === 'delivered') return 'Доставлен';
   if (status === 'confirmed') return 'Подтверждена';
   if (status === 'cancelled') return 'Отменена';
   return status;
@@ -114,7 +116,7 @@ export function toPublicOrder(order: PublicOrderSource): PublicOrderDTO {
   const delivery = quoteDelivery(order.weightGrams, order.volumeCm3);
   return {
     publicNumber: order.publicNumber,
-    status: order.status === 'cancelled' ? 'cancelled' : 'confirmed',
+    status: order.status === 'transit' || order.status === 'delivered' || order.status === 'cancelled' ? order.status : 'confirmed',
     statusLabel: statusLabel(order.status),
     directionName: order.directionName,
     center: order.center,

@@ -10,7 +10,8 @@ let products: Awaited<ReturnType<typeof listCatalog>>['products'] = [];
 let setupError = '';
 try {
   const catalog = await listCatalog();
-  directions = catalog.directions;
+  const demo = Astro.url.searchParams.get('demo') === '1';
+  directions = catalog.directions.filter(d => (d.slug === 'demo-tiksi') === demo);
   products = catalog.products;
 } catch (error) {
   console.error(error);

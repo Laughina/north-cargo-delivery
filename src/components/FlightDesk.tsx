@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm';
 import { Printer } from 'lucide-react';
 import { useState } from 'react';
 import { formatKg, formatM3, formatMoney } from '../lib/format';
@@ -8,7 +9,7 @@ const jsonHeaders = { 'content-type': 'application/json', accept: 'application/j
 export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }) {
   const [flight, setFlight] = useState(initial);
   const [toast, setToast] = useState('');
-  const [pending, setPending] = useState<{ id: number; action: 'cancel' | 'transfer' } | null>(null);
+  const [pending, setPending] = useState<{ id: number; action: 'cancel' | 'transfer' | 'stage' } | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const search = query.trim().toLocaleLowerCase('ru');
@@ -16,9 +17,10 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
     `${order.publicNumber} ${order.customerName}`.toLocaleLowerCase('ru').includes(search),
   );
 
-  async function updateOrder(orderId: number, flightId?: number) {
+  async function updateOrder(orderId: number, flightId?: number, stage?: string) {
     if (pending) return;
-    const action = flightId === undefined ? 'cancel' : 'transfer';
+    if (stage && !await confirmAction(stage === 'transit' ? 'Отправить груз? После отправки перенос и отмена недоступны.' : 'Подтвердить вручение груза получателю?')) return;
+    const action = stage ? 'stage' : flightId === undefined ? 'cancel' : 'transfer';
     setPending({ id: orderId, action });
     setToast('');
     setError('');
@@ -26,7 +28,7 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
       const response = await fetch(`/api/cabinet/orders/${orderId}/${action}`, {
         method: 'POST',
         headers: jsonHeaders,
-        body: action === 'transfer' ? JSON.stringify({ flightId }) : undefined,
+        body: JSON.stringify({ flightId, stage }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -120,6 +122,13 @@ export default function FlightDesk({ initial }: { initial: CabinetFlightDetail }
                 </li>
               ))}
             </ul>
+            <div className="no-print mt-4 flex flex-wrap gap-3">
+              <a className="rounded-xl border border-line px-4 py-2" href={`/cabinet/invoice/${order.id}`} target="_blank" rel="noopener">Накладная ↗</a>
+              {!order.isSeedHold && (order.status === 'confirmed' || order.status === 'transit') &&
+                <button disabled={!!pending} className="rounded-xl bg-tide px-4 py-2 text-white" onClick={() => updateOrder(order.id, undefined, order.status === 'confirmed' ? 'transit' : 'delivered')}>
+                  {order.status === 'confirmed' ? 'Отправить груз' : 'Подтвердить доставку'}
+                </button>}
+            </div>
             {order.status === 'confirmed' && (
               <div className="no-print mt-4 flex flex-col gap-3 border-t border-line pt-4 lg:flex-row lg:items-end">
                 <button

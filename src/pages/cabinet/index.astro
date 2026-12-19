@@ -1,4 +1,6 @@
 ---
+import { getSqlite } from '../../lib/sqlite';
+import { formatKg, formatMoney } from '../../lib/format';
 import Base from '../../layouts/Base.astro';
 import CabinetBoard from '../../components/CabinetBoard';
 import { listCabinetFlights } from '../../lib/cabinet';
@@ -19,6 +21,12 @@ try {
   setupError = 'База ещё не создана. Выполните npm run setup.';
 }
 
+const totals = setupError ? [] : getSqlite().prepare(`
+  SELECT stage, COUNT(*) AS amount, SUM(weightGrams) AS weight, SUM(deliveryKopecks) AS cost
+  FROM "Order" JOIN Direction ON Direction.id = "Order".directionId
+  WHERE status='confirmed' AND isSeedHold=0 AND Direction.slug <> 'demo-tiksi' GROUP BY stage
+`).all() as {stage:string;amount:number;weight:number;cost:number}[];
+const count = totals.reduce((n,r) => n+r.amount,0);
 const suggestedParts = yakutskParts(yakutskMorning(21));
 const suggested = `${suggestedParts.year}-${String(suggestedParts.month + 1).padStart(2, '0')}-${String(suggestedParts.day).padStart(2, '0')}T${String(suggestedParts.hour).padStart(2, '0')}:${String(suggestedParts.minute).padStart(2, '0')}`;
 ---
@@ -34,6 +42,18 @@ const suggested = `${suggestedParts.year}-${String(suggestedParts.month + 1).pad
   {setupError ? (
     <p class="mt-6 rounded-2xl border border-line bg-white p-4">{setupError}</p>
   ) : (
+    <>
+    <details class="report">
+      <summary>Статистика перевозок · {count} заявок</summary>
+      <div class="metrics"><span>Общий вес<b>{formatKg(totals.reduce((n,r)=>n+r.weight,0))}</b></span>
+      <span>Стоимость перевозок<b>{formatMoney(totals.reduce((n,r)=>n+r.cost,0))}</b></span></div>
+      {['Принято','В пути','Доставлено'].map((label,i)=>{
+        const value = totals.find(r=>r.stage===['confirmed','transit','delivered'][i])?.amount ?? 0;
+        return <label>{label} · {value}<progress value={value} max={count || 1}></progress></label>
+      })}
+      <small>За всё время, без отменённых заявок и учебных рейсов</small>
+    </details>
     <CabinetBoard client:load initialFlights={flights} directions={directions} suggested={suggested} />
+    </>
   )}
 </Base>

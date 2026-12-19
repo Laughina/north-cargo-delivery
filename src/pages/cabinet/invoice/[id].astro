@@ -1,0 +1,33 @@
+---
+import { prisma } from '../../../lib/prisma';
+import { formatMoney, formatWhenLong, formatKg, formatM3 } from '../../../lib/format';
+import { statusLabel } from '../../../lib/present';
+if (!Astro.locals.user) return Astro.redirect('/cabinet/login');
+const id = Number(Astro.params.id);
+const order = Number.isSafeInteger(id) ? await prisma.order.findUnique({where:{id},include:{direction:true,flight:true,lines:true}}) : null;
+if (!order) return Astro.redirect('/cabinet');
+Astro.response.headers.set('Cache-Control','private, no-store');
+---
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Накладная {order.publicNumber}</title></head>
+<body>
+<button type="button">Печать / Сохранить PDF</button>
+<strong>Северный груз · Якутск → {order.direction.center}</strong>
+<h1>Накладная {order.publicNumber}</h1>
+<p>{statusLabel(order.status==='cancelled'?'cancelled':order.stage)} · {order.flight && formatWhenLong(order.flight.departsAt)} (Якутск)</p>
+<p>Заказчик — {order.customerName} · {order.customerContact}</p>
+<table><thead><tr><th>Груз</th><th>Кол-во</th><th>Вес</th><th>Объём</th><th>Сумма</th></tr></thead>
+<tbody>{order.lines.map(l=><tr><td>{l.name}</td><td>{l.quantity}</td><td>{formatKg(l.quantity*l.unitWeightGrams)}</td><td>{formatM3(l.quantity*l.unitVolumeCm3)}</td><td>{formatMoney(l.quantity*l.unitPriceKopecks)}</td></tr>)}</tbody></table>
+<p>Итого по грузу · {formatKg(order.weightGrams)} · {formatM3(order.volumeCm3)}</p>
+<p>Товары — {formatMoney(order.goodsKopecks)} · Доставка — {formatMoney(order.deliveryKopecks)}</p>
+<h2>Всего {formatMoney(order.totalKopecks)}</h2>
+<p class="sign">Сдал __________________　 Принял __________________</p>
+<script>document.querySelector('button')?.addEventListener('click',()=>window.print());</script>
+</body></html>
+<style>
+body{max-width:48rem;margin:auto;padding:4vw;color:#10212b;font:1rem/1.5 system-ui;overflow-wrap:anywhere}
+button{display:block;background:#0e3a4d;color:white;padding:1rem;border:none;border-radius:1rem;margin-bottom:2rem;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:clamp(.65rem,2.4vw,.95rem)}td,th{padding:.45em;text-align:left;border-bottom:1px solid #ccc}
+.sign{margin-top:4rem}@media print{button{display:none}body{padding:0}tr{break-inside:avoid}}
+</style>

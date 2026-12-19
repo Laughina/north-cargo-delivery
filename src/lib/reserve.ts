@@ -213,6 +213,7 @@ function insertLines(db: ReturnType<typeof getSqlite>, orderId: number, lines: R
 
 export type CancelResult =
   | { result: 'cancelled'; flightId: number }
+  | { result: 'locked'; flightId: number }
   | { result: 'already'; flightId: number }
   | { result: 'missing' };
 
@@ -220,12 +221,13 @@ export function cancelOrder(orderId: number, now = new Date()): CancelResult {
   const db = getSqlite();
   const txn = db.transaction(() => {
     const order = db
-      .prepare('SELECT id, status, flightId, weightGrams, volumeCm3 FROM "Order" WHERE id = ?')
+      .prepare('SELECT id, status, stage, flightId, weightGrams, volumeCm3 FROM "Order" WHERE id = ?')
       .get(orderId) as
-      | { id: number; status: string; flightId: number | null; weightGrams: number; volumeCm3: number }
+      | { id: number; status: string; stage: string; flightId: number | null; weightGrams: number; volumeCm3: number }
       | undefined;
     if (!order || order.flightId === null) return { result: 'missing' as const };
 
+    if (order.stage !== 'confirmed') return { result: 'locked' as const, flightId: order.flightId };
     const changed = db
       .prepare(
         `UPDATE "Order"
@@ -269,16 +271,16 @@ export function transferOrder(orderId: number, targetFlightId: number, now = new
   const txn = db.transaction(() => {
     const order = db
       .prepare(
-        `SELECT id, status, flightId, directionId, weightGrams, volumeCm3
+        `SELECT id, status, stage, flightId, directionId, weightGrams, volumeCm3
          FROM "Order" WHERE id = ?`,
       )
       .get(orderId) as
-      | { id: number; status: string; flightId: number | null; directionId: number; weightGrams: number; volumeCm3: number }
+      | { id: number; status: string; stage: string; flightId: number | null; directionId: number; weightGrams: number; volumeCm3: number }
       | undefined;
     if (!order || order.flightId === null) {
       return { result: 'rejected' as const, message: 'Заявка не найдена.', flightId: null };
     }
-    if (order.status !== 'confirmed') {
+    if (order.status !== 'confirmed' || order.stage !== 'confirmed') {
       return { result: 'rejected' as const, message: 'Переносить можно только подтверждённую заявку.', flightId: order.flightId };
     }
     if (order.flightId === targetFlightId) {
@@ -379,7 +381,7 @@ function readOrderRow(db: ReturnType<typeof getSqlite>, orderId: number): OrderR
               "Order".flightId AS flightId,
               "Order".customerName AS customerName,
               "Order".customerContact AS customerContact,
-              "Order".status AS status,
+              CASE WHEN "Order".status = 'cancelled' THEN 'cancelled' ELSE "Order".stage END AS status,
               "Order".goodsKopecks AS goodsKopecks,
               "Order".deliveryKopecks AS deliveryKopecks,
               "Order".totalKopecks AS totalKopecks,

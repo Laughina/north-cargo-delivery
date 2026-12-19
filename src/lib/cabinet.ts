@@ -89,7 +89,7 @@ export function getCabinetFlight(flightId: number, now = new Date()): CabinetFli
               "Order".flightId AS flightId,
               "Order".customerName AS customerName,
               "Order".customerContact AS customerContact,
-              "Order".status AS status,
+              CASE WHEN "Order".status = 'cancelled' THEN 'cancelled' ELSE "Order".stage END AS status,
               "Order".goodsKopecks AS goodsKopecks,
               "Order".deliveryKopecks AS deliveryKopecks,
               "Order".totalKopecks AS totalKopecks,

@@ -74,7 +74,7 @@ export async function getPublicOrderByNumber(publicNumber: string): Promise<Publ
     where: { publicNumber: publicNumber.trim().toUpperCase() },
     select: {
       publicNumber: true,
-      status: true,
+      status: true, stage: true,
       weightGrams: true,
       volumeCm3: true,
       goodsKopecks: true,
@@ -106,7 +106,7 @@ export async function getPublicOrderByNumber(publicNumber: string): Promise<Publ
   if (!order) return null;
   const source: PublicOrderSource = {
     publicNumber: order.publicNumber,
-    status: order.status,
+    status: order.status === 'cancelled' ? 'cancelled' : order.stage,
     directionName: order.direction.name,
     center: order.direction.center,
     departsAt: order.flight?.departsAt ?? null,

@@ -71,6 +71,7 @@ model Order {
   customerName    String
   customerContact String
   status          String
+  stage           String @default("confirmed")
   goodsKopecks    Int
   deliveryKopecks Int
   totalKopecks    Int

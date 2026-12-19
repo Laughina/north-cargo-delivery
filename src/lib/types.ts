@@ -72,7 +72,7 @@ export type QuoteDTO = {
 
 export type PublicOrderDTO = {
   publicNumber: string;
-  status: 'confirmed' | 'cancelled';
+  status: 'confirmed' | 'cancelled' | 'transit' | 'delivered';
   statusLabel: string;
   directionName: string;
   center: string;
