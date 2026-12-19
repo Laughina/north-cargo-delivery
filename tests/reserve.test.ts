@@ -158,7 +158,7 @@ describe('резерв, отмена и перенос', () => {
   });
 
   it('публичная карточка не содержит контакт, пароль сверяется по хешу', async () => {
-    const user = await prisma.user.findUniqueOrThrow({ where: { login: 'dispatcher' } });
+    const user = await prisma.user.findUniqueOrThrow({ where: { login: 'admin' } });
     expect(verifyPassword(DISPATCHER_PASSWORD, user.passwordHash)).toBe(true);
     expect(verifyPassword('не-тот', user.passwordHash)).toBe(false);
     const view = toPublicOrder({

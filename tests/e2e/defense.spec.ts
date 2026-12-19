@@ -64,7 +64,7 @@ test('сценарий защиты через API: сумма, второй р�
   expect(closed.status()).toBe(401);
 
   const login = await request.post('/api/auth/login', {
-    data: { login: 'dispatcher', password: 'sever2026' },
+    data: { login: 'admin', password: 'admin123' },
   });
   expect(login.ok()).toBeTruthy();
 
@@ -96,9 +96,9 @@ test('сценарий защиты через API: сумма, второй р�
 });
 
 test('неверный пароль и выход закрывают кабинет', async ({ request }) => {
-  const bad = await request.post('/api/auth/login', { data: { login: 'dispatcher', password: 'нет' } });
+  const bad = await request.post('/api/auth/login', { data: { login: 'admin', password: 'нет' } });
   expect(bad.status()).toBe(401);
-  const good = await request.post('/api/auth/login', { data: { login: 'dispatcher', password: 'sever2026' } });
+  const good = await request.post('/api/auth/login', { data: { login: 'admin', password: 'admin123' } });
   expect(good.ok()).toBeTruthy();
   expect((await request.get('/api/cabinet/flights')).ok()).toBeTruthy();
   await request.post('/api/auth/logout');
@@ -114,7 +114,7 @@ test('неверный пароль и выход закрывают кабин�
 test('две одновременные заявки на последнее место сохраняют только одну', async ({ request }) => {
   const data = await catalog(request);
   const direction = data.directions.find((item) => item.slug === 'anabarsky')!;
-  await request.post('/api/auth/login', { data: { login: 'dispatcher', password: 'sever2026' } });
+  await request.post('/api/auth/login', { data: { login: 'admin', password: 'admin123' } });
   const created = await request.post('/api/cabinet/flights', {
     form: { directionId: String(direction.id), departsAt: '2027-06-10T10:00' },
     maxRedirects: 0,
@@ -198,8 +198,8 @@ test('витрина проводит сценарий защиты и каби�
     const island = document.querySelector('astro-island');
     return island !== null && !island.hasAttribute('ssr');
   });
-  await page.getByTestId('login').fill('dispatcher');
-  await page.getByTestId('password').fill('sever2026');
+  await page.getByTestId('login').fill('admin');
+  await page.getByTestId('password').fill('admin123');
   await page.getByTestId('login-submit').click();
   await expect(page.getByRole('heading', { name: 'Ирина Соколова' })).toBeVisible();
   await expect(page.getByTestId('free-kg').filter({ hasText: '3 960' })).toBeVisible();

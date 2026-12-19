@@ -54,9 +54,6 @@ export default function LoginForm() {
           {pending ? 'Входим…' : 'Войти'}
         </button>
       </form>
-      <p className="mt-4 rounded-xl bg-sand px-3 py-2 text-sm text-muted">
-        Учебный вход: <span className="text-ink">dispatcher</span> / <span className="text-ink">sever2026</span>
-      </p>
     </section>
   );
 }
