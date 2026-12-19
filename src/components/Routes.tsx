@@ -1,12 +1,15 @@
-import { Fragment } from 'react';
+import GeoMap, { type Pin } from './GeoMap';
+import { Fragment, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, ChevronRight } from 'lucide-react';
 import { formatKg, formatM3 } from '../lib/format';
 import type { DirectionDTO } from '../lib/types';
 
-function point(center:string) {
-  const points:Record<string,number[]> = {'Саскылах':[16,25],'Тикси':[39,12],'Депутатский':[43,42],'Чокурдах':[65,24],'Черский':[85,40],'Белая Гора':[70,60]};
-  return points[center] ?? points['Тикси'];
-}
+const yakutsk: [number,number] = [62.0272,129.7322];
+const coordinates: Record<string,[number,number]> = {
+  'Саскылах':[71.966,114.092], 'Тикси':[71.637,128.869], 'Депутатский':[69.302,139.962],
+  'Чокурдах':[70.619,147.904], 'Черский':[68.75,161.33], 'Белая Гора':[68.536,146.186],
+};
+const available = (item: DirectionDTO) => item.flights.find(f => f.freeGrams>0 && f.freeCm3>0);
 
 type Props = {
   directions: DirectionDTO[];
@@ -15,29 +18,27 @@ type Props = {
 };
 
 export function Routes({ directions, directionId, onSelect }: Props) {
+  const [opened,setOpened]=useState(false);
+  const pins=useMemo<Pin[]>(()=>directions.filter(d=>coordinates[d.center]).map(d=>{
+    const f=available(d);
+    return {id:d.id,title:d.center,coords:coordinates[d.center],
+      color:f?'#007a61':d.flights.length?'#c96614':'#60758b',
+      detail:f?`${f.whenLabel} · свободно ${formatKg(f.freeGrams)} и ${formatM3(f.freeCm3)}`:
+        d.flights.length?'Нет свободных мест':'Нет ближайших рейсов'};
+  }),[directions]);
+  const chosen=pins.find(pin=>pin.id===directionId);
   return (
     <section id="destination">
       <div className="route-heading">
         <h2>1. Куда везти</h2>
         <p>Ближайшие отправления по времени Якутска</p>
       </div>
-      <details className="route-map">
+      <details className="route-map" onToggle={event=>setOpened(event.currentTarget.open)}>
         <summary>Карта маршрутов · Якутия</summary>
-        <div className="map-field">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M1 34L14 17 26 19 35 6 46 11 53 24 65 19 79 25 96 14 99 40 86 55 82 73 60 81 49 98 33 93 17 76 20 57 4 52Z" fill="#cfe2df"/>
-            {directions.map(d => {
-              const [x,y]=point(d.center);
-              return <line key={d.id} x1="33" y1="87" x2={x} y2={y} stroke={directionId===d.id?'#ac5021':'#60949d'} strokeWidth={directionId===d.id?1:.4} strokeDasharray="1 1"/>;
-            })}
-          </svg>
-          <strong>Якутск</strong>
-          {directions.map(d=>{
-            const [x,y]=point(d.center);
-            return <button key={d.id} type="button" aria-pressed={directionId===d.id} onClick={()=>onSelect(d.id)} style={{left:x+'%',top:y+'%'}}>{d.center}</button>
-          })}
-        </div>
-        <p className="p-3 text-sm text-muted" role="status">{directions.find(d=>d.id===directionId)?.flights.map(f=>f.whenLabel+' · '+formatKg(f.freeGrams)+' / '+formatM3(f.freeCm3)).join(' • ') || (directionId ? 'Будущих рейсов нет' : 'Схема без масштаба. Выберите пункт для просмотра рейсов.')}</p>
+        {opened && pins.length>0 && <GeoMap pins={pins} origin={yakutsk} selected={directionId} onSelect={onSelect} />}
+        <div className="route-key"><span>Есть места</span><span>Мест нет</span><span>Нет рейсов</span></div>
+        <p className="px-4 pb-4 text-sm text-muted" role="status">{chosen ? `Якутск → ${chosen.title} · ${chosen.detail}` :
+          'Выберите пункт на карте или в списке. Пунктир показывает направление, а не фактическую дорогу.'}</p>
       </details>
       <div className="route-list">
         {directions.map((item) => {
