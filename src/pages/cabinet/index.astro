@@ -26,9 +26,10 @@ const suggested = `${suggestedParts.year}-${String(suggestedParts.month + 1).pad
 <Base title="Кабинет диспетчера" current="cabinet">
   <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
     <div>
-      <p class="text-sm text-muted">Диспетчер</p>
+      <p class="text-sm text-muted">{user.role === 'admin' ? 'Администратор' : 'Диспетчер'}</p>
       <h1 class="font-display text-4xl font-semibold tracking-tight">{user.name}</h1>
     </div>
+    {user.role === 'admin' && <a href="/cabinet/staff" class="rounded-xl bg-tide px-5 py-3 text-center font-medium text-white">Сотрудники</a>}
   </div>
   {setupError ? (
     <p class="mt-6 rounded-2xl border border-line bg-white p-4">{setupError}</p>

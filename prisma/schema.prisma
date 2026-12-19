@@ -108,6 +108,7 @@ model OrderLine {
 model User {
   id           Int       @id @default(autoincrement())
   login        String    @unique
+  role         String    @default("dispatcher")
   passwordHash String
   name         String
   sessions     Session[]

@@ -41,10 +41,10 @@ export async function configureDemoAdmin() {
     if (user) {
       await tx.user.update({
         where: { id: user.id },
-        data: { login: DISPATCHER_LOGIN, passwordHash, sessions: { deleteMany: {} } },
+        data: { role: 'admin', login: DISPATCHER_LOGIN, passwordHash, sessions: { deleteMany: {} } },
       });
     } else {
-      await tx.user.create({ data: { login: DISPATCHER_LOGIN, passwordHash, name: DISPATCHER_NAME } });
+      await tx.user.create({ data: { role: 'admin', login: DISPATCHER_LOGIN, passwordHash, name: DISPATCHER_NAME } });
     }
   });
 }

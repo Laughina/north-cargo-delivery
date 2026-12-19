@@ -15,7 +15,7 @@ export function sessionCookieOptions(maxAgeSeconds = SESSION_MS / 1000) {
 }
 
 export async function login(loginName: string, password: string): Promise<{ sessionId: string; name: string } | null> {
-  const user = await prisma.user.findUnique({ where: { login: loginName.trim() } });
+  const user = await prisma.user.findUnique({ where: { login: loginName.trim().toLowerCase() } });
   const hash = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
   const matches = verifyPassword(password, hash);
   if (!user || !matches) return null;

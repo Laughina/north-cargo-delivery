@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import StaffPanel from '../../components/StaffPanel';
+import { prisma } from '../../lib/prisma';
+
+const actor = Astro.locals.user;
+if (actor?.role !== 'admin') return Astro.redirect('/cabinet');
+const initial = await prisma.user.findMany({
+  select: { id: true, login: true, name: true, role: true },
+  orderBy: { id: 'asc' },
+});
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+<Base title="Сотрудники" current="cabinet">
+  <a class="text-sm text-tide" href="/cabinet">← Кабинет</a>
+  <StaffPanel client:load initial={initial} currentId={actor.id} />
+</Base>
